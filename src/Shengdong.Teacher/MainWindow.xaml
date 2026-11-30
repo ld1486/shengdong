@@ -1,0 +1,673 @@
+﻿<Window x:Class="Shengdong.Teacher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource AppWindow}"
+        Title="声动 · 教师端"
+        Width="1320"
+        Height="840"
+        MinWidth="1120"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0.9,1">
+                    <GradientStop Offset="0" Color="#1A2142" />
+                    <GradientStop Offset="1" Color="#233064" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="18,22,18,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Orientation="Horizontal" Margin="6,0,0,28">
+                    <Image Width="44" Height="44" Source="pack://application:,,,/Assets/app-256.png" />
+                    <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="声动" FontSize="20" FontWeight="Bold" Foreground="White" />
+                        <TextBlock Text="教师工作台" FontSize="10" Foreground="#B9C6F2" Margin="0,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1">
+                    <RadioButton x:Name="DashboardNav" Style="{StaticResource NavItem}" IsChecked="True"
+                                 Checked="Nav_Checked" Tag="dashboard">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       Width="28" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="工作台" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="ClassesNav" Style="{StaticResource NavItem}"
+                                 Checked="Nav_Checked" Tag="classes">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE716;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       Width="28" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="班级管理" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="HomeworkNav" Style="{StaticResource NavItem}"
+                                 Checked="Nav_Checked" Tag="homework">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       Width="28" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="作业管理" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AnalysisNav" Style="{StaticResource NavItem}"
+                                 Checked="Nav_Checked" Tag="analysis">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE9D2;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       Width="28" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="学情分析" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="BankNav" Style="{StaticResource NavItem}"
+                                 Checked="Nav_Checked" Tag="bank">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       Width="28" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            <TextBlock Text="题库" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" VerticalAlignment="Bottom" Margin="0,24,0,16">
+                    <Border Background="#13FFFFFF" CornerRadius="14" Padding="14,13">
+                        <StackPanel>
+                            <TextBlock Text="使用提示" FontSize="11" FontWeight="SemiBold" Foreground="#B9C6F2" />
+                            <TextBlock Text="先在“班级管理”创建班级，再把邀请码发给学生；随后从题库选题布置作业。"
+                                       FontSize="11" Foreground="#93A5D9" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       LineHeight="17" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Border Grid.Row="3" Background="#18FFFFFF" CornerRadius="14" Padding="13">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="38" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="11" Background="#E8EDFF">
+                            <TextBlock x:Name="UserAvatarText" Text="王" FontSize="15" FontWeight="Bold"
+                                       Foreground="{StaticResource BrandDarkBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="9,0,6,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="UserNameText" Text="教师" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="White" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="UserPhoneText" Text="" FontSize="10" Foreground="#B9C6F2"
+                                       Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="退出" FontSize="11" Foreground="#C3CDF0"
+                                Style="{StaticResource GhostButton}" Padding="7,5" ToolTip="退出登录" Click="Logout_Click" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" Background="{StaticResource BgBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                    BorderThickness="0,0,0,1" Padding="30,18">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock x:Name="PageTitle" Text="工作台" Style="{StaticResource PageTitle}" FontSize="26" />
+                        <TextBlock x:Name="PageSubtitle" Text="查看班级、作业和提交概况。"
+                                   Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border x:Name="ServerBadge" Style="{StaticResource Pill}" Background="{StaticResource MintSoftBrush}"
+                                Margin="0,0,12,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{StaticResource MintBrush}" Margin="0,0,6,0"
+                                         VerticalAlignment="Center" />
+                                <TextBlock x:Name="ServerBadgeText" Text="服务器已连接" FontSize="11"
+                                           Foreground="{StaticResource GreenBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Button Style="{StaticResource SmallButton}" Click="Refresh_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           Margin="0,0,5,0" VerticalAlignment="Center" />
+                                <TextBlock Text="刷新" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" Margin="28,22,28,22">
+                <Grid x:Name="DashboardPage">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <Grid Margin="2,0,0,18">
+                                <StackPanel>
+                                    <TextBlock x:Name="GreetingText" Text="早上好，王老师" FontSize="24" FontWeight="Bold" />
+                                    <TextBlock x:Name="TodayText" Text="" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                                </StackPanel>
+                                <Button Content="+ 创建班级" Style="{StaticResource PrimaryButton}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Click="CreateClass_Click" />
+                            </Grid>
+
+                            <UniformGrid Columns="4">
+                                <Border Style="{StaticResource Card}" Padding="19" Margin="0,0,12,0">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="我的班级" Style="{StaticResource SmallMutedText}" />
+                                            <TextBlock x:Name="StatClasses" Text="0" FontSize="31" FontWeight="Bold"
+                                                       Margin="0,7,0,0" />
+                                        </StackPanel>
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource BrandSoftBrush}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <TextBlock Text="&#xE716;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                       Foreground="{StaticResource BrandBrush}" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="19" Margin="0,0,12,0">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="学生人数" Style="{StaticResource SmallMutedText}" />
+                                            <TextBlock x:Name="StatStudents" Text="0" FontSize="31" FontWeight="Bold"
+                                                       Margin="0,7,0,0" />
+                                        </StackPanel>
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource MintSoftBrush}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                       Foreground="{StaticResource GreenBrush}" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="19" Margin="0,0,12,0">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="已布置作业" Style="{StaticResource SmallMutedText}" />
+                                            <TextBlock x:Name="StatHomework" Text="0" FontSize="31" FontWeight="Bold"
+                                                       Margin="0,7,0,0" />
+                                        </StackPanel>
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource OrangeSoftBrush}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                       Foreground="{StaticResource OrangeBrush}" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="19">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="累计提交" Style="{StaticResource SmallMutedText}" />
+                                            <TextBlock x:Name="StatSubmissions" Text="0" FontSize="31" FontWeight="Bold"
+                                                       Margin="0,7,0,0" />
+                                        </StackPanel>
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource LavSoftBrush}"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                       Foreground="{StaticResource LavBrush}" HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </UniformGrid>
+
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.45*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <StackPanel>
+                                                <TextBlock Text="最近作业" Style="{StaticResource CardTitle}" />
+                                                <TextBlock Text="按布置时间排序" Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                            <Button Content="全部作业" Style="{StaticResource GhostButton}" FontSize="12"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                    Click="GoHomework_Click" />
+                                        </Grid>
+                                        <ItemsControl x:Name="RecentHomeworkList" Margin="0,14,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{StaticResource SurfaceSoftBrush}"
+                                                            BorderBrush="{StaticResource LineBrush}"
+                                                            BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,9">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                                    <TextBlock Text="{Binding ClassName}" Style="{StaticResource SmallMutedText}" />
+                                                                    <TextBlock Text=" · " Style="{StaticResource SmallMutedText}" />
+                                                                    <TextBlock Text="{Binding DueAt, Converter={StaticResource ShortDate}}"
+                                                                               Style="{StaticResource SmallMutedText}" />
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                            <Border Grid.Column="1" Style="{StaticResource Pill}"
+                                                                    Background="{StaticResource BrandSoftBrush}" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding SubmissionText, StringFormat=提交 {0}}"
+                                                                           FontSize="11" FontWeight="SemiBold"
+                                                                           Foreground="{StaticResource BrandDarkBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock x:Name="RecentHomeworkEmpty" Text="还没有布置作业，从题库选几道题开始吧。"
+                                                   Style="{StaticResource MutedText}" Margin="0,10,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <StackPanel>
+                                                <TextBlock Text="班级概览" Style="{StaticResource CardTitle}" />
+                                                <TextBlock Text="学生通过邀请码加入" Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                            <Button Content="管理" Style="{StaticResource GhostButton}" FontSize="12"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                    Click="GoClasses_Click" />
+                                        </Grid>
+                                        <ItemsControl x:Name="DashboardClassList" Margin="0,14,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,0,0,13">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding JoinCode, StringFormat=邀请码 {0}}"
+                                                                       Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding StudentCount, StringFormat={}{0} 人}"
+                                                                   FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                                                   VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock x:Name="DashboardClassEmpty" Text="还没有班级，先创建一个班级。"
+                                                   Style="{StaticResource MutedText}" Margin="0,10,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border Style="{StaticResource Card}" Margin="0,18,0,0" Padding="20">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="快速开始" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="按顺序完成建班、发邀请码、布置作业。"
+                                                   Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Content="创建班级" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                                                Click="CreateClass_Click" />
+                                        <Button Content="布置作业" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
+                                                Click="CreateHomework_Click" />
+                                        <Button Content="浏览题库" Style="{StaticResource GhostButton}"
+                                                Click="GoBank_Click" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid x:Name="ClassesPage" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="2,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="班级管理" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="创建班级后，把邀请码发给学生，学生即可在客户端加入。"
+                                       Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                        </StackPanel>
+                        <Button Content="+ 创建班级" Style="{StaticResource PrimaryButton}"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Click="CreateClass_Click" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ItemsControl x:Name="ClassList">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}" Width="354" Padding="20" Margin="0,0,16,16">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,0,90,0" />
+                                                    <Border Style="{StaticResource Pill}" Background="{StaticResource BrandSoftBrush}"
+                                                            HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding JoinCode}" FontSize="11" FontWeight="Bold"
+                                                                   Foreground="{StaticResource BrandDarkBrush}" />
+                                                    </Border>
+                                                </Grid>
+                                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                                    <TextBlock Text="{Binding StudentCount, StringFormat={}{0} 名学生}"
+                                                               FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text=" · " Style="{StaticResource MutedText}" />
+                                                    <TextBlock Text="{Binding CreatedAt, Converter={StaticResource ShortDate}}"
+                                                               Style="{StaticResource MutedText}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding TeacherName, StringFormat=授课教师：{0}}"
+                                                           Style="{StaticResource SmallMutedText}" Margin="0,7,0,0" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                                    <Button Content="查看学生" Style="{StaticResource SmallButton}"
+                                                            Margin="0,0,8,0" Click="ViewClassStudents_Click" />
+                                                    <Button Content="复制邀请码" Style="{StaticResource SmallButton}"
+                                                            Margin="0,0,8,0" Click="CopyClassCode_Click" />
+                                                    <Button Content="布置作业" Style="{StaticResource GhostButton}"
+                                                            FontSize="12" Padding="8,7" Click="AssignToClass_Click" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="ClassEmpty" Text="还没有班级。点击右上角“创建班级”开始。"
+                                       Style="{StaticResource MutedText}" Margin="4,10,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid x:Name="HomeworkPage" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="2,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="作业管理" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="查看每份作业的提交进度、学生得分和答卷详情。"
+                                       Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <ComboBox x:Name="HomeworkClassFilter" Style="{StaticResource InputCombo}" Width="190"
+                                      Margin="0,0,10,0" SelectionChanged="HomeworkClassFilter_SelectionChanged" />
+                            <Button Content="+ 布置作业" Style="{StaticResource PrimaryButton}" Click="CreateHomework_Click" />
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <ItemsControl x:Name="HomeworkList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="190" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <Border Style="{StaticResource Pill}" Background="{StaticResource MintSoftBrush}"
+                                                                Margin="10,0,0,0">
+                                                            <TextBlock Text="{Binding StatusLabel}" FontSize="11"
+                                                                       FontWeight="SemiBold" Foreground="{StaticResource GreenBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding ClassName}" Style="{StaticResource MutedText}"
+                                                               Margin="0,7,0,0" />
+                                                    <TextBlock Text="{Binding DueAt, Converter={StaticResource ShortDate}, StringFormat=截止时间：{0}}"
+                                                               Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding QuestionText}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding SubmissionText, StringFormat=已提交 {0}}"
+                                                               Style="{StaticResource SmallMutedText}" Margin="0,5,0,0" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Content="提交情况" Style="{StaticResource SecondaryButton}"
+                                                        VerticalAlignment="Center" Click="ViewSubmissions_Click" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="HomeworkEmpty" Text="还没有布置作业。点击右上角“布置作业”，从题库选择题目。"
+                                       Style="{StaticResource MutedText}" Margin="4,10,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid x:Name="AnalysisPage" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="2,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="学情分析" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="看清每道题的掌握情况，找到最需要讲评的薄弱点。"
+                                       Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <ComboBox x:Name="AnalysisHomeworkFilter" Style="{StaticResource InputCombo}" Width="320"
+                                      DisplayMemberPath="Title" SelectionChanged="AnalysisHomeworkFilter_SelectionChanged" />
+                            <Button Content="刷新" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                    Click="RefreshAnalysis_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <UniformGrid Columns="4">
+                                <Border Style="{StaticResource Card}" Padding="19" Margin="0,0,12,0">
+                                    <StackPanel>
+                                        <TextBlock Text="提交率" Style="{StaticResource SmallMutedText}" />
+                                        <TextBlock x:Name="AnalysisSubmitRate" Text="—" FontSize="30" FontWeight="Bold" Margin="0,7,0,0" />
+                                        <TextBlock x:Name="AnalysisSubmitDetail" Text="" Style="{StaticResource SmallMutedText}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="19" Margin="0,0,12,0">
+                                    <StackPanel>
+                                        <TextBlock Text="平均得分率" Style="{StaticResource SmallMutedText}" />
+                                        <TextBlock x:Name="AnalysisAverage" Text="—" FontSize="30" FontWeight="Bold" Margin="0,7,0,0" />
+                                        <TextBlock Text="按已提交学生计算" Style="{StaticResource SmallMutedText}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="19" Margin="0,0,12,0">
+                                    <StackPanel>
+                                        <TextBlock Text="最高得分率" Style="{StaticResource SmallMutedText}" />
+                                        <TextBlock x:Name="AnalysisHighest" Text="—" FontSize="30" FontWeight="Bold" Margin="0,7,0,0" />
+                                        <TextBlock Text="班级最好表现" Style="{StaticResource SmallMutedText}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Padding="19">
+                                    <StackPanel>
+                                        <TextBlock Text="最低得分率" Style="{StaticResource SmallMutedText}" />
+                                        <TextBlock x:Name="AnalysisLowest" Text="—" FontSize="30" FontWeight="Bold" Margin="0,7,0,0" />
+                                        <TextBlock Text="需要重点关注" Style="{StaticResource SmallMutedText}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.5*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                                    <StackPanel>
+                                        <TextBlock Text="题目得分率" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="按平均得分率排序，低于 60% 的题目更值得讲评。"
+                                                   Style="{StaticResource SmallMutedText}" Margin="0,4,0,12" />
+                                        <DataGrid x:Name="AnalysisQuestionGrid" Style="{StaticResource DataTable}"
+                                                  AutoGenerateColumns="False" Height="380">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="题号" Binding="{Binding Number}" Width="52" />
+                                                <DataGridTextColumn Header="题型" Binding="{Binding TypeLabel}" Width="88" />
+                                                <DataGridTextColumn Header="题目" Binding="{Binding Question}" Width="*" />
+                                                <DataGridTextColumn Header="平均得分率" Binding="{Binding PercentText}" Width="104" />
+                                                <DataGridTextColumn Header="正确率" Binding="{Binding CorrectRateText}" Width="82" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <TextBlock x:Name="AnalysisEmpty" Text="这份作业还没有学生提交，暂时没有学情数据。"
+                                                   Style="{StaticResource MutedText}" Margin="0,10,0,0" Visibility="Collapsed" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="成绩分布" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="按得分率统计学生人数" Style="{StaticResource SmallMutedText}"
+                                                   Margin="0,4,0,14" />
+                                        <ItemsControl x:Name="AnalysisDistribution">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,0,0,13">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="58" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="46" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" />
+                                                        <ProgressBar Grid.Column="1" Style="{StaticResource SkillBar}"
+                                                                     Maximum="100" Value="{Binding Percent, Mode=OneWay}"
+                                                                     Height="9" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Count, StringFormat={}{0} 人}"
+                                                                   FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <Border Background="{StaticResource OrangeSoftBrush}" CornerRadius="12"
+                                                Padding="14" Margin="0,8,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="讲评建议" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource OrangeBrush}" />
+                                                <TextBlock x:Name="AnalysisTip" Text="选择一份已提交的作业查看建议。"
+                                                           FontSize="12" TextWrapping="Wrap" LineHeight="19"
+                                                           Foreground="{StaticResource OrangeBrush}" Margin="0,6,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid x:Name="BankPage" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="2,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="题库" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="浏览内置的 3 套模拟卷，也可以导入新的题库 JSON。"
+                                       Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="导入题库" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                                    Click="ImportQuestions_Click" />
+                            <Button Content="刷新题库" Style="{StaticResource PrimaryButton}" Click="RefreshBank_Click" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,0,0,14">
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="PaperFilter" Style="{StaticResource InputCombo}" Width="235"
+                                      SelectionChanged="BankFilter_Changed" />
+                            <ComboBox x:Name="TypeFilter" Style="{StaticResource InputCombo}" Width="170" Margin="10,0,0,0"
+                                      SelectionChanged="BankFilter_Changed" />
+                            <TextBox x:Name="BankSearchBox" Style="{StaticResource InputBox}" Width="240" Margin="10,0,0,0"
+                                     TextChanged="BankSearch_Changed" />
+                            <TextBlock x:Name="BankCountText" Style="{StaticResource SmallMutedText}"
+                                       VerticalAlignment="Center" Margin="14,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Card}" Padding="8" Margin="0,0,12,0">
+                            <DataGrid x:Name="QuestionGrid" Style="{StaticResource DataTable}"
+                                      SelectionChanged="QuestionGrid_SelectionChanged">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="题目" Binding="{Binding DisplayTitle}" Width="*" />
+                                    <DataGridTextColumn Header="题型" Binding="{Binding TypeLabel}" Width="86" />
+                                    <DataGridTextColumn Header="分值" Binding="{Binding Points}" Width="54" />
+                                    <DataGridTextColumn Header="来源" Binding="{Binding SourceText}" Width="140" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="22">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="PreviewPanel">
+                                    <TextBlock Text="选择一道题查看详情" Style="{StaticResource MutedText}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <Border x:Name="BusyOverlay" Background="#B8F5F4EF" Visibility="Collapsed"
+                        Panel.ZIndex="20">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ProgressBar IsIndeterminate="True" Width="220" Height="4"
+                                     Foreground="{StaticResource BrandBrush}" Background="#E5E8F2" />
+                        <TextBlock x:Name="BusyText" Text="正在加载..." Style="{StaticResource MutedText}"
+                                   HorizontalAlignment="Center" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="Toast" Background="{StaticResource NavyBrush}" CornerRadius="10"
+                        Padding="16,10" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                        Margin="0,0,0,24" Visibility="Collapsed" Panel.ZIndex="30">
+                    <TextBlock x:Name="ToastText" Foreground="White" FontSize="12" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

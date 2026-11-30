@@ -1,0 +1,156 @@
+﻿<Window x:Class="Shengdong.Teacher.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource AppWindow}"
+        Title="声动 · 教师端"
+        Width="1100"
+        Height="720"
+        MinWidth="1000"
+        MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="440" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#1A2142" />
+                    <GradientStop Offset="0.62" Color="#2A3676" />
+                    <GradientStop Offset="1" Color="#4A61EE" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid ClipToBounds="True">
+                <Ellipse Width="330" Height="330" Fill="#14FFFFFF"
+                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-120,-110,0" />
+                <Ellipse Width="230" Height="230" Fill="#10FFFFFF"
+                         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-90,0,0,-80" />
+                <Ellipse Width="90" Height="90" Stroke="#25FFFFFF" StrokeThickness="1"
+                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,70,100" />
+
+                <StackPanel Margin="48,54,42,48" VerticalAlignment="Center">
+                    <Image Width="72" Height="72" HorizontalAlignment="Left"
+                           Source="pack://application:,,,/Assets/app-256.png" />
+                    <TextBlock Text="声动" FontSize="44" FontWeight="Bold" Foreground="White"
+                               Margin="0,22,0,0" />
+                    <TextBlock Text="教师工作台" FontSize="19" FontWeight="SemiBold"
+                               Foreground="#DCE4FF" Margin="0,5,0,0" />
+                    <TextBlock Text="让每一次听说练习，都有清晰的反馈。"
+                               FontSize="13" Foreground="#B9C6F2" Margin="0,12,0,0" TextWrapping="Wrap" />
+
+                    <StackPanel Margin="0,40,0,0">
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#22FFFFFF">
+                                <TextBlock Text="&#xE716;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="班级管理" FontSize="14" FontWeight="SemiBold" Foreground="White" />
+                                <TextBlock Text="一键建班，邀请码加入" FontSize="11" Foreground="#B9C6F2" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#22FFFFFF">
+                                <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="按题布置" FontSize="14" FontWeight="SemiBold" Foreground="White" />
+                                <TextBlock Text="从 33 道题库中自由组合" FontSize="11" Foreground="#B9C6F2" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="9" Background="#22FFFFFF">
+                                <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="学情反馈" FontSize="14" FontWeight="SemiBold" Foreground="White" />
+                                <TextBlock Text="提交、得分与能力维度一目了然" FontSize="11" Foreground="#B9C6F2" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <Border Background="#18FFFFFF" CornerRadius="12" Padding="14,11" Margin="0,42,0,0">
+                        <TextBlock Text="初中英语听说训练 · 校园版"
+                                   FontSize="12" Foreground="#C9D4FF" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" Background="{StaticResource BgBrush}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel MaxWidth="400" Margin="54,44,54,36" HorizontalAlignment="Center">
+                    <TextBlock x:Name="WelcomeTitle" Text="教师登录" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="WelcomeSubtitle" Text="登录后管理班级、布置作业并查看学生提交。"
+                               Style="{StaticResource MutedText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,26,0,18">
+                        <RadioButton x:Name="LoginTab" Content="登录" Style="{StaticResource TabButton}"
+                                     IsChecked="True" Checked="Mode_Changed" />
+                        <RadioButton x:Name="RegisterTab" Content="注册教师账号" Style="{StaticResource TabButton}"
+                                     Checked="Mode_Changed" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="LoginPanel">
+                        <TextBlock Text="手机号" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="LoginPhone" Style="{StaticResource InputBox}" MaxLength="11"
+                                 InputMethod.IsInputMethodEnabled="False" />
+                        <TextBlock Text="密码" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
+                        <PasswordBox x:Name="LoginPassword" Style="{StaticResource PasswordInput}" />
+                        <Button x:Name="LoginButton" Content="登录" Style="{StaticResource PrimaryButton}"
+                                Height="46" Margin="0,24,0,0" Click="Login_Click" />
+                    </StackPanel>
+
+                    <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
+                        <TextBlock Text="姓名" Style="{StaticResource LabelText}" />
+                        <TextBox x:Name="RegisterNameBox" Style="{StaticResource InputBox}" MaxLength="30" />
+                        <TextBlock Text="手机号" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
+                        <TextBox x:Name="RegisterPhone" Style="{StaticResource InputBox}" MaxLength="11"
+                                 InputMethod.IsInputMethodEnabled="False" />
+                        <TextBlock Text="密码（至少 6 位）" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
+                        <PasswordBox x:Name="RegisterPassword" Style="{StaticResource PasswordInput}" />
+                        <TextBlock Text="教师邀请码" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
+                        <TextBox x:Name="RegisterInvite" Style="{StaticResource InputBox}" MaxLength="60"
+                                 InputMethod.IsInputMethodEnabled="False" />
+                        <TextBlock Text="邀请码由学校管理员在服务器端配置（TeacherInviteCode），请向管理员索取。"
+                                   Style="{StaticResource SmallMutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        <Button x:Name="RegisterButton" Content="注册并登录" Style="{StaticResource PrimaryButton}"
+                                Height="46" Margin="0,22,0,0" Click="Register_Click" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" FontSize="12"
+                               TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+
+                    <Border Style="{StaticResource SoftCard}" Margin="0,24,0,0">
+                        <StackPanel>
+                            <TextBlock Text="服务器地址" Style="{StaticResource LabelText}" Margin="0,0,0,6" />
+                            <TextBox x:Name="ServerBox" Style="{StaticResource InputBox}" />
+                            <TextBlock Text="本机运行填 http://localhost:5180；局域网内填写服务器电脑的 IP，例如 http://192.168.1.10:5180。"
+                                       Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,7,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="StatusText" Style="{StaticResource SmallMutedText}" Margin="0,16,0,0"
+                               Text="首次使用请先启动 Shengdong.Server。" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

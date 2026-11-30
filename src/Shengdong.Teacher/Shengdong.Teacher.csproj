@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Shengdong.Teacher</AssemblyName>
+    <RootNamespace>Shengdong.Teacher</RootNamespace>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="3.3.0" />
+    <PackageReference Include="System.Speech" Version="11.0.0" />
+  </ItemGroup>
+
+  <!-- 与教师端相同：把共享源码编译进单一客户端程序集，便于发布和启动。 -->
+  <ItemGroup>
+    <Compile Include="..\Shengdong.Shared\**\*.cs"
+             Exclude="..\Shengdong.Shared\obj\**;..\Shengdong.Shared\bin\**"
+             Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Shengdong.Client\**\*.cs"
+             Exclude="..\Shengdong.Client\obj\**;..\Shengdong.Client\bin\**"
+             Link="Client\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Page Include="..\Shengdong.Client\Ui\Theme.xaml" Link="Ui\Theme.xaml">
+      <LogicalName>Ui/Theme.xaml</LogicalName>
+    </Page>
+    <Page Include="..\Shengdong.Client\Ui\ResultView.xaml" Link="Ui\ResultView.xaml">
+      <LogicalName>Ui/ResultView.xaml</LogicalName>
+    </Page>
+  </ItemGroup>
+
+  <!-- 应用图标同时用于 exe、窗口标题栏和界面 Logo。 -->
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <Resource Include="..\..\assets\app-256.png" Link="Assets\app-256.png" />
+  </ItemGroup>
+
+</Project>

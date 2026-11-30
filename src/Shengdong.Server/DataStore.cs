@@ -1,0 +1,623 @@
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Shengdong.Shared;
+
+namespace Shengdong.Server;
+
+public sealed partial class DataStore
+{
+    private readonly string _connectionString;
+
+    internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private const string QuestionColumns = """
+        q.id, q.paper_id, q.paper_code, q.paper_title, q.paper_theme,
+        q.section_id, q.section_title, q.section_type, q.section_instruction,
+        q.type, q.points, q.script, q.question, q.question_zh, q.options_json,
+        q.answer_index, q.sample_answer, q.keywords_json, q.prep_seconds, q.answer_seconds,
+        q.tips, q.passage, q.title, q.topic, q.topic_zh, q.prompts_json,
+        q.scenario_zh, q.scenario_en, q.explanation, q.sort_order, q.image_url
+        """;
+
+    public DataStore(string databasePath)
+    {
+        var fullPath = Path.GetFullPath(databasePath);
+        var directory = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        _connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = fullPath,
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            ForeignKeys = true,
+            DefaultTimeout = 5,
+            Pooling = true
+        }.ToString();
+
+        Initialize();
+    }
+
+    public string DatabasePath => new SqliteConnectionStringBuilder(_connectionString).DataSource;
+
+    private SqliteConnection Open()
+    {
+        // 外键由连接字符串保证（打开连接时自动启用）。
+        // busy_timeout 必须显式设置：DefaultTimeout 不会传给 SQLite，
+        // 并发写入时没有它就会直接抛 "database is locked"。
+        // 不使用 Shared Cache：WAL 模式下独立缓存并发表现更好，也避免表级锁冲突。
+        var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        // busy_timeout 必须显式设置：DefaultTimeout 不会传给 SQLite，
+        // 并发写入时没有它就会直接抛 "database is locked"。
+        // synchronous=NORMAL 在 WAL 下足够安全，写入不再每次 fsync，提交明显更快。
+        command.CommandText = "PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY;";
+        command.ExecuteNonQuery();
+        return connection;
+    }
+
+    private void Initialize()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            PRAGMA journal_mode = WAL;
+
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                phone TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS classes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                join_code TEXT NOT NULL UNIQUE,
+                teacher_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(teacher_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS class_members (
+                class_id INTEGER NOT NULL,
+                student_id INTEGER NOT NULL,
+                joined_at TEXT NOT NULL,
+                PRIMARY KEY(class_id, student_id),
+                FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE,
+                FOREIGN KEY(student_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS questions (
+                id TEXT PRIMARY KEY,
+                paper_id TEXT NOT NULL,
+                paper_code TEXT NOT NULL,
+                paper_title TEXT NOT NULL,
+                paper_theme TEXT NOT NULL,
+                section_id TEXT NOT NULL,
+                section_title TEXT NOT NULL,
+                section_type TEXT NOT NULL,
+                section_instruction TEXT NOT NULL,
+                type TEXT NOT NULL,
+                points REAL NOT NULL,
+                script TEXT,
+                question TEXT NOT NULL,
+                question_zh TEXT NOT NULL,
+                options_json TEXT NOT NULL,
+                answer_index INTEGER,
+                sample_answer TEXT,
+                keywords_json TEXT NOT NULL,
+                prep_seconds INTEGER NOT NULL,
+                answer_seconds INTEGER NOT NULL,
+                tips TEXT,
+                passage TEXT,
+                title TEXT,
+                topic TEXT,
+                topic_zh TEXT,
+                prompts_json TEXT NOT NULL,
+                scenario_zh TEXT,
+                scenario_en TEXT,
+                explanation TEXT,
+                sort_order INTEGER NOT NULL,
+                image_url TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS homework (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                class_id INTEGER NOT NULL,
+                teacher_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                due_at TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(class_id) REFERENCES classes(id) ON DELETE CASCADE,
+                FOREIGN KEY(teacher_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS homework_questions (
+                homework_id INTEGER NOT NULL,
+                question_id TEXT NOT NULL,
+                sort_order INTEGER NOT NULL,
+                PRIMARY KEY(homework_id, question_id),
+                FOREIGN KEY(homework_id) REFERENCES homework(id) ON DELETE CASCADE,
+                FOREIGN KEY(question_id) REFERENCES questions(id)
+            );
+
+            CREATE TABLE IF NOT EXISTS submissions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                homework_id INTEGER NOT NULL,
+                student_id INTEGER NOT NULL,
+                submitted_at TEXT NOT NULL,
+                total_score REAL NOT NULL,
+                max_score REAL NOT NULL,
+                late INTEGER NOT NULL,
+                detail_json TEXT NOT NULL,
+                UNIQUE(homework_id, student_id),
+                FOREIGN KEY(homework_id) REFERENCES homework(id) ON DELETE CASCADE,
+                FOREIGN KEY(student_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            CREATE TABLE IF NOT EXISTS practice_records (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL,
+                paper_id TEXT NOT NULL,
+                practice_type TEXT,
+                title TEXT NOT NULL,
+                submitted_at TEXT NOT NULL,
+                total_score REAL NOT NULL,
+                max_score REAL NOT NULL,
+                detail_json TEXT NOT NULL,
+                FOREIGN KEY(student_id) REFERENCES users(id) ON DELETE CASCADE
+            );
+
+            -- 家长端已下线：旧库保留过家长绑定关系，这里统一清掉，避免残留数据继续占用索引。
+            DROP TABLE IF EXISTS parent_links;
+            DROP TABLE IF EXISTS student_bind_codes;
+
+            -- 键值表：记录题库指纹等启动状态，避免每次启动都全量重写题库。
+            CREATE TABLE IF NOT EXISTS app_meta (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_homework_class ON homework(class_id);
+            CREATE INDEX IF NOT EXISTS idx_homework_teacher ON homework(teacher_id);
+            CREATE INDEX IF NOT EXISTS idx_members_student ON class_members(student_id);
+            CREATE INDEX IF NOT EXISTS idx_submissions_homework ON submissions(homework_id);
+            CREATE INDEX IF NOT EXISTS idx_submissions_student ON submissions(student_id);
+            CREATE INDEX IF NOT EXISTS idx_submissions_student_time ON submissions(student_id, submitted_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_practice_student ON practice_records(student_id);
+            CREATE INDEX IF NOT EXISTS idx_practice_student_time ON practice_records(student_id, submitted_at DESC);
+            CREATE INDEX IF NOT EXISTS idx_questions_paper ON questions(paper_id);
+            CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+            CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+            """;
+        command.ExecuteNonQuery();
+
+        // 旧数据库平滑升级：补充新题型需要的图片列。
+        EnsureColumn(connection, "questions", "image_url", "TEXT");
+
+        // 家长角色已下线，清掉历史家长账号，避免登录后进入不存在的角色。
+        using (var purge = connection.CreateCommand())
+        {
+            purge.CommandText = "DELETE FROM users WHERE role = 'parent';";
+            purge.ExecuteNonQuery();
+        }
+
+        // 写入更快的页缓存与查询计划统计（每进程生效）。
+        using var tune = connection.CreateCommand();
+        tune.CommandText = "PRAGMA cache_size = -16000; PRAGMA optimize;";
+        tune.ExecuteNonQuery();
+    }
+
+    public string? GetMeta(string key)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT value FROM app_meta WHERE key = $key";
+        command.Parameters.AddWithValue("$key", key);
+        return command.ExecuteScalar() as string;
+    }
+
+    private static void SetMeta(SqliteConnection connection, SqliteTransaction transaction, string key, string value)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO app_meta (key, value) VALUES ($key, $value)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+            """;
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$value", value);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 题库只在内容指纹变化时才重写；服务端重启不再做 50 次 upsert，启动明显更快。
+    /// </summary>
+    public bool ImportPapersIfChanged(IReadOnlyList<PaperSeed> papers, string fingerprint)
+    {
+        if (string.Equals(GetMeta("papers_fingerprint"), fingerprint, StringComparison.Ordinal) &&
+            CountQuestions() > 0)
+        {
+            return false;
+        }
+
+        ImportPapers(papers);
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        SetMeta(connection, transaction, "papers_fingerprint", fingerprint);
+        transaction.Commit();
+        return true;
+    }
+
+    private static void EnsureColumn(SqliteConnection connection, string table, string column, string type)
+    {
+        using var check = connection.CreateCommand();
+        check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name = $name";
+        check.Parameters.AddWithValue("$name", column);
+        if (Convert.ToInt32(check.ExecuteScalar()) > 0)
+        {
+            return;
+        }
+
+        using var alter = connection.CreateCommand();
+        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {type}";
+        alter.ExecuteNonQuery();
+    }
+
+    public int CountQuestions()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM questions";
+        return Convert.ToInt32(command.ExecuteScalar());
+    }
+
+    public int CountUsers()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM users";
+        return Convert.ToInt32(command.ExecuteScalar());
+    }
+
+    public void SeedQuestionsIfEmpty(IReadOnlyList<PaperSeed> papers)
+    {
+        if (CountQuestions() > 0)
+        {
+            return;
+        }
+
+        ImportPapers(papers);
+    }
+
+    public int ImportPapers(IReadOnlyList<PaperSeed> papers)
+    {
+        var sortOrder = 0;
+        var questions = new List<Question>();
+        foreach (var paper in papers)
+        {
+            foreach (var section in paper.Sections)
+            {
+                foreach (var seed in section.Questions)
+                {
+                    questions.Add(new Question
+                    {
+                        Id = seed.Id,
+                        PaperId = paper.Id,
+                        PaperCode = paper.Code,
+                        PaperTitle = paper.Title,
+                        PaperTheme = paper.Theme,
+                        SectionId = section.Id,
+                        SectionTitle = section.Title,
+                        SectionType = section.Type,
+                        SectionInstruction = section.Instruction,
+                        Type = seed.Type,
+                        Points = seed.Points,
+                        Script = seed.Script,
+                        QuestionText = seed.Question ?? "",
+                        QuestionZh = seed.QuestionZh ?? "",
+                        Options = seed.Options ?? new List<string>(),
+                        AnswerIndex = seed.Answer,
+                        SampleAnswer = seed.SampleAnswer,
+                        Keywords = seed.Keywords ?? new List<string>(),
+                        PrepSeconds = seed.PrepSeconds ?? 0,
+                        AnswerSeconds = seed.AnswerSeconds ?? 0,
+                        Tips = seed.Tips,
+                        Passage = seed.Passage,
+                        Title = seed.Title,
+                        Topic = seed.Topic,
+                        TopicZh = seed.TopicZh,
+                        Prompts = seed.Prompts ?? new List<string>(),
+                        ScenarioZh = seed.ScenarioZh,
+                        ScenarioEn = seed.ScenarioEn,
+                        Explanation = seed.Explanation,
+                        ImageUrl = seed.ImageUrl,
+                        SortOrder = sortOrder++
+                    });
+                }
+            }
+        }
+
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+        foreach (var question in questions)
+        {
+            UpsertQuestion(connection, transaction, question);
+        }
+
+        transaction.Commit();
+        return questions.Count;
+    }
+
+    private static void UpsertQuestion(SqliteConnection connection, SqliteTransaction transaction, Question question)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            INSERT INTO questions (
+                id, paper_id, paper_code, paper_title, paper_theme,
+                section_id, section_title, section_type, section_instruction,
+                type, points, script, question, question_zh, options_json,
+                answer_index, sample_answer, keywords_json, prep_seconds, answer_seconds,
+                tips, passage, title, topic, topic_zh, prompts_json,
+                scenario_zh, scenario_en, explanation, sort_order, image_url
+            ) VALUES (
+                $id, $paperId, $paperCode, $paperTitle, $paperTheme,
+                $sectionId, $sectionTitle, $sectionType, $sectionInstruction,
+                $type, $points, $script, $question, $questionZh, $optionsJson,
+                $answerIndex, $sampleAnswer, $keywordsJson, $prepSeconds, $answerSeconds,
+                $tips, $passage, $title, $topic, $topicZh, $promptsJson,
+                $scenarioZh, $scenarioEn, $explanation, $sortOrder, $imageUrl
+            )
+            ON CONFLICT(id) DO UPDATE SET
+                paper_id = excluded.paper_id,
+                paper_code = excluded.paper_code,
+                paper_title = excluded.paper_title,
+                paper_theme = excluded.paper_theme,
+                section_id = excluded.section_id,
+                section_title = excluded.section_title,
+                section_type = excluded.section_type,
+                section_instruction = excluded.section_instruction,
+                type = excluded.type,
+                points = excluded.points,
+                script = excluded.script,
+                question = excluded.question,
+                question_zh = excluded.question_zh,
+                options_json = excluded.options_json,
+                answer_index = excluded.answer_index,
+                sample_answer = excluded.sample_answer,
+                keywords_json = excluded.keywords_json,
+                prep_seconds = excluded.prep_seconds,
+                answer_seconds = excluded.answer_seconds,
+                tips = excluded.tips,
+                passage = excluded.passage,
+                title = excluded.title,
+                topic = excluded.topic,
+                topic_zh = excluded.topic_zh,
+                prompts_json = excluded.prompts_json,
+                scenario_zh = excluded.scenario_zh,
+                scenario_en = excluded.scenario_en,
+                explanation = excluded.explanation,
+                sort_order = excluded.sort_order,
+                image_url = excluded.image_url;
+            """;
+        command.Parameters.AddWithValue("$id", question.Id);
+        command.Parameters.AddWithValue("$paperId", question.PaperId);
+        command.Parameters.AddWithValue("$paperCode", question.PaperCode);
+        command.Parameters.AddWithValue("$paperTitle", question.PaperTitle);
+        command.Parameters.AddWithValue("$paperTheme", question.PaperTheme);
+        command.Parameters.AddWithValue("$sectionId", question.SectionId);
+        command.Parameters.AddWithValue("$sectionTitle", question.SectionTitle);
+        command.Parameters.AddWithValue("$sectionType", question.SectionType);
+        command.Parameters.AddWithValue("$sectionInstruction", question.SectionInstruction);
+        command.Parameters.AddWithValue("$type", question.Type);
+        command.Parameters.AddWithValue("$points", question.Points);
+        command.Parameters.AddWithValue("$script", (object?)question.Script ?? DBNull.Value);
+        command.Parameters.AddWithValue("$question", question.QuestionText);
+        command.Parameters.AddWithValue("$questionZh", question.QuestionZh);
+        command.Parameters.AddWithValue("$optionsJson", JsonSerializer.Serialize(question.Options, JsonOptions));
+        command.Parameters.AddWithValue("$answerIndex", (object?)question.AnswerIndex ?? DBNull.Value);
+        command.Parameters.AddWithValue("$sampleAnswer", (object?)question.SampleAnswer ?? DBNull.Value);
+        command.Parameters.AddWithValue("$keywordsJson", JsonSerializer.Serialize(question.Keywords, JsonOptions));
+        command.Parameters.AddWithValue("$prepSeconds", question.PrepSeconds);
+        command.Parameters.AddWithValue("$answerSeconds", question.AnswerSeconds);
+        command.Parameters.AddWithValue("$tips", (object?)question.Tips ?? DBNull.Value);
+        command.Parameters.AddWithValue("$passage", (object?)question.Passage ?? DBNull.Value);
+        command.Parameters.AddWithValue("$title", (object?)question.Title ?? DBNull.Value);
+        command.Parameters.AddWithValue("$topic", (object?)question.Topic ?? DBNull.Value);
+        command.Parameters.AddWithValue("$topicZh", (object?)question.TopicZh ?? DBNull.Value);
+        command.Parameters.AddWithValue("$promptsJson", JsonSerializer.Serialize(question.Prompts, JsonOptions));
+        command.Parameters.AddWithValue("$scenarioZh", (object?)question.ScenarioZh ?? DBNull.Value);
+        command.Parameters.AddWithValue("$scenarioEn", (object?)question.ScenarioEn ?? DBNull.Value);
+        command.Parameters.AddWithValue("$explanation", (object?)question.Explanation ?? DBNull.Value);
+        command.Parameters.AddWithValue("$sortOrder", question.SortOrder);
+        command.Parameters.AddWithValue("$imageUrl", (object?)question.ImageUrl ?? DBNull.Value);
+        command.ExecuteNonQuery();
+    }
+
+    public List<Question> GetAllQuestions()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT {QuestionColumns} FROM questions q ORDER BY q.sort_order";
+        using var reader = command.ExecuteReader();
+        var questions = new List<Question>();
+        while (reader.Read())
+        {
+            questions.Add(ReadQuestion(reader));
+        }
+
+        return questions;
+    }
+
+    public List<Question> GetQuestionsByIds(IEnumerable<string> ids)
+    {
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0)
+        {
+            return new List<Question>();
+        }
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        var parameters = new List<string>();
+        for (var i = 0; i < idList.Count; i++)
+        {
+            var name = $"$id{i}";
+            parameters.Add(name);
+            command.Parameters.AddWithValue(name, idList[i]);
+        }
+
+        command.CommandText = $"SELECT {QuestionColumns} FROM questions q WHERE q.id IN ({string.Join(",", parameters)}) ORDER BY q.sort_order";
+        using var reader = command.ExecuteReader();
+        var found = new Dictionary<string, Question>(StringComparer.Ordinal);
+        while (reader.Read())
+        {
+            var question = ReadQuestion(reader);
+            found[question.Id] = question;
+        }
+
+        return idList.Where(found.ContainsKey).Select(id => found[id]).ToList();
+    }
+
+    public static QuestionBankItemDto ToBankItem(Question question)
+    {
+        return new QuestionBankItemDto
+        {
+            Id = question.Id,
+            PaperId = question.PaperId,
+            PaperCode = question.PaperCode,
+            PaperTitle = question.PaperTitle,
+            PaperTheme = question.PaperTheme,
+            SectionId = question.SectionId,
+            SectionTitle = question.SectionTitle,
+            SectionType = question.SectionType,
+            SectionInstruction = question.SectionInstruction,
+            Type = question.Type,
+            Points = question.Points,
+            Script = question.Script,
+            Question = question.QuestionText,
+            QuestionZh = question.QuestionZh,
+            Options = question.Options,
+            AnswerIndex = question.AnswerIndex,
+            SampleAnswer = question.SampleAnswer,
+            Keywords = question.Keywords,
+            PrepSeconds = question.PrepSeconds,
+            AnswerSeconds = question.AnswerSeconds,
+            Tips = question.Tips,
+            Passage = question.Passage,
+            Title = question.Title,
+            Topic = question.Topic,
+            TopicZh = question.TopicZh,
+            Prompts = question.Prompts,
+            ScenarioZh = question.ScenarioZh,
+            ScenarioEn = question.ScenarioEn,
+            Explanation = question.Explanation,
+            ImageUrl = question.ImageUrl,
+            SortOrder = question.SortOrder
+        };
+    }
+
+    public static StudentQuestionDto ToStudentQuestion(Question question)
+    {
+        return new StudentQuestionDto
+        {
+            Id = question.Id,
+            PaperId = question.PaperId,
+            PaperTitle = question.PaperTitle,
+            PaperTheme = question.PaperTheme,
+            SectionId = question.SectionId,
+            SectionTitle = question.SectionTitle,
+            Type = question.Type,
+            Title = question.Title ?? "",
+            Question = question.QuestionText,
+            QuestionZh = question.QuestionZh,
+            Instructions = question.SectionInstruction,
+            Points = question.Points,
+            Script = question.Script,
+            Options = question.Options,
+            Passage = question.Passage,
+            Topic = question.Topic,
+            TopicZh = question.TopicZh,
+            Prompts = question.Prompts,
+            ScenarioZh = question.ScenarioZh,
+            ScenarioEn = question.ScenarioEn,
+            ImageUrl = question.ImageUrl,
+            PrepSeconds = question.PrepSeconds,
+            AnswerSeconds = question.AnswerSeconds,
+            Tips = question.Tips
+        };
+    }
+
+    private static Question ReadQuestion(SqliteDataReader reader)
+    {
+        return new Question
+        {
+            Id = reader.GetString(0),
+            PaperId = reader.GetString(1),
+            PaperCode = reader.GetString(2),
+            PaperTitle = reader.GetString(3),
+            PaperTheme = reader.GetString(4),
+            SectionId = reader.GetString(5),
+            SectionTitle = reader.GetString(6),
+            SectionType = reader.GetString(7),
+            SectionInstruction = reader.GetString(8),
+            Type = reader.GetString(9),
+            Points = reader.GetDouble(10),
+            Script = GetNullableString(reader, 11),
+            QuestionText = reader.GetString(12),
+            QuestionZh = reader.GetString(13),
+            Options = DeserializeList(reader.GetString(14)),
+            AnswerIndex = reader.IsDBNull(15) ? null : reader.GetInt32(15),
+            SampleAnswer = GetNullableString(reader, 16),
+            Keywords = DeserializeList(reader.GetString(17)),
+            PrepSeconds = reader.GetInt32(18),
+            AnswerSeconds = reader.GetInt32(19),
+            Tips = GetNullableString(reader, 20),
+            Passage = GetNullableString(reader, 21),
+            Title = GetNullableString(reader, 22),
+            Topic = GetNullableString(reader, 23),
+            TopicZh = GetNullableString(reader, 24),
+            Prompts = DeserializeList(reader.GetString(25)),
+            ScenarioZh = GetNullableString(reader, 26),
+            ScenarioEn = GetNullableString(reader, 27),
+            Explanation = GetNullableString(reader, 28),
+            SortOrder = reader.GetInt32(29),
+            ImageUrl = GetNullableString(reader, 30)
+        };
+    }
+
+    internal static string? GetNullableString(SqliteDataReader reader, int ordinal)
+    {
+        return reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
+    }
+
+    internal static List<string> DeserializeList(string json)
+    {
+        return JsonSerializer.Deserialize<List<string>>(json, JsonOptions) ?? new List<string>();
+    }
+
+    internal static DateTime ReadDate(SqliteDataReader reader, int ordinal)
+    {
+        return DateTime.Parse(reader.GetString(ordinal), null, System.Globalization.DateTimeStyles.RoundtripKind);
+    }
+
+    internal static string WriteDate(DateTime value)
+    {
+        return value.ToUniversalTime().ToString("O");
+    }
+}

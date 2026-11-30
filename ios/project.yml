@@ -1,0 +1,48 @@
+name: Shengdong
+options:
+  bundleIdPrefix: cn.shengdong
+  deploymentTarget:
+    iOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Shengdong:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shengdong
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cn.shengdong.app
+        PRODUCT_NAME: Shengdong
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+    scheme:
+      gatherCoverageData: false
+    info:
+      path: Shengdong/Info.plist
+      properties:
+        CFBundleDisplayName: 声动
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        NSMicrophoneUsageDescription: 声动需要使用麦克风录下你的英语朗读，用于语音识别。
+        NSSpeechRecognitionUsageDescription: 声动需要把你的英语朗读转成文字，方便评分和修改。
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        ITSAppUsesNonExemptEncryption: false

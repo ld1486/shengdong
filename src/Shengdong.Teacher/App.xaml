@@ -1,0 +1,21 @@
+﻿<Application x:Class="Shengdong.Teacher.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Shengdong.Client.Ui"
+             StartupUri="LoginWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/Shengdong.Teacher;component/Ui/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <BooleanToVisibilityConverter x:Key="BoolToVis" />
+            <ui:LocalDateTimeConverter x:Key="LocalDate" />
+            <ui:ShortDateConverter x:Key="ShortDate" />
+            <ui:PercentConverter x:Key="Percent" />
+            <ui:NullToVisibilityConverter x:Key="NotNull" />
+            <ui:EmptyStringToVisibilityConverter x:Key="NotEmpty" />
+            <ui:SubmissionStatusConverter x:Key="SubmissionStatus" />
+            <ui:YesNoConverter x:Key="YesNo" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

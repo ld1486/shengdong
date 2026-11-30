@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">声动学生</string>
+    <string name="app_subtitle">英语听说练习 · 学生端</string>
+    <string name="setup_title">连接学习服务器</string>
+    <string name="setup_label">服务器地址</string>
+    <string name="setup_hint">http://192.168.1.10:5180</string>
+    <string name="setup_tip">在服务端电脑的控制台里可以看到“局域网访问”地址。手机和电脑需要连接同一个 Wi-Fi。</string>
+    <string name="setup_connect">连接并进入</string>
+    <string name="setup_checking">正在连接服务器…</string>
+    <string name="setup_steps">使用步骤\n1. 在电脑上双击“启动服务器”，记下控制台显示的局域网地址\n2. 让手机与电脑连接同一个 Wi-Fi\n3. 输入地址后点击“连接并进入”</string>
+    <string name="setup_change">修改服务器地址</string>
+    <string name="setup_cancel">取消</string>
+</resources>

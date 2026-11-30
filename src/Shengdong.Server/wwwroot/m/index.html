@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#4a61ee">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="声动">
+  <title>声动 · 英语听说练习</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-256.png">
+  <link rel="icon" href="icons/icon-256.png">
+  <link rel="stylesheet" href="app.css?v=4">
+</head>
+<body>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <img class="brand-icon" src="icons/icon-256.png" alt="声动">
+      <h1 id="loginBrand">声动</h1>
+      <p class="login-sub" id="loginSub">英语听说练习 · 手机端</p>
+
+      <div class="seg" id="authTabs">
+        <button data-mode="login" class="active">登录</button>
+        <button data-mode="register">注册</button>
+      </div>
+
+      <label class="field hidden" id="nameField">
+        <span>姓名</span>
+        <input id="nameInput" autocomplete="name" maxlength="30" placeholder="你的姓名">
+      </label>
+      <label class="field">
+        <span>手机号</span>
+        <input id="phoneInput" type="tel" inputmode="numeric" autocomplete="username" maxlength="11" placeholder="11 位手机号">
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input id="passwordInput" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
+      </label>
+
+      <button id="authButton" class="btn primary block">登录</button>
+      <p id="authError" class="error"></p>
+      <p class="login-note">服务器：<span id="serverLabel"></span><a href="#" id="serverChange" class="hidden">修改</a></p>
+      <p class="login-note">登录状态会保存在本机，下次打开自动进入。</p>
+      <p class="login-note"><a href="/app/" id="apkLink" class="hidden">下载安卓 App（语音更稳定）</a></p>
+      <p class="login-note hidden" id="iosHint"><a href="/ios/">iPhone：添加到主屏幕</a></p>
+    </div>
+  </div>
+
+  <div id="appScreen" class="app-screen hidden">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow" id="headerEyebrow">声动</p>
+        <h1 id="headerTitle">我的作业</h1>
+      </div>
+      <button id="userChip" class="user-chip" aria-label="我的">
+        <span id="userInitial">声</span>
+      </button>
+    </header>
+
+    <main id="view" class="view"></main>
+
+    <nav class="tabbar">
+      <button data-tab="classes" data-role="teacher"><i>▦</i><span>班级</span></button>
+      <button data-tab="homework" data-role="student" class="active"><i>▤</i><span>作业</span></button>
+      <button data-tab="homework" data-role="teacher"><i>▤</i><span>作业</span></button>
+      <button data-tab="practice" data-role="student"><i>▶</i><span>练习</span></button>
+      <button data-tab="mistakes" data-role="student"><i>✎</i><span>错题</span></button>
+      <button data-tab="analysis" data-role="teacher"><i>◔</i><span>学情</span></button>
+      <button data-tab="me" data-role="both"><i>◉</i><span>我的</span></button>
+    </nav>
+  </div>
+
+  <section id="sheet" class="sheet hidden" aria-modal="true" role="dialog">
+    <header class="sheet-header">
+      <button id="sheetClose" class="icon-btn" aria-label="关闭">✕</button>
+      <div class="sheet-heading">
+        <h2 id="sheetTitle">练习</h2>
+        <p id="sheetSubtitle"></p>
+      </div>
+      <span id="sheetProgress" class="sheet-progress"></span>
+    </header>
+    <div id="sheetBody" class="sheet-body"></div>
+    <footer id="sheetFooter" class="sheet-footer"></footer>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js?v=4"></script>
+</body>
+</html>

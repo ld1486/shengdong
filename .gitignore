@@ -1,0 +1,40 @@
+# 构建输出
+bin/
+obj/
+publish/
+dist/
+
+# 安装器内嵌的发布包（构建时生成）
+src/Shengdong.Setup/payload.zip
+
+# 安装包邀请码与安卓签名证书
+.installer-invite
+android/keystore/
+
+# 服务端下载页里的 APK 副本（由 build-apk.ps1 同步）
+src/Shengdong.Server/wwwroot/app/*.apk
+
+# iOS 工程由 xcodegen 生成，不入库
+ios/Shengdong.xcodeproj/
+ios/Shengdong/Info.plist
+ios/build/
+ios/Payload/
+ios/dist/
+
+# 本地数据库（含 WAL 临时文件）
+*.db
+*.db-shm
+*.db-wal
+
+# 录音与日志
+*.wav
+*.log
+
+# 编辑器与用户配置
+.vs/
+.idea/
+*.user
+*.suo
+
+# WorkBuddy 本地记忆与工程数据
+.workbuddy/

@@ -1,0 +1,242 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
+using Shengdong.Server;
+using Shengdong.Shared;
+
+Console.OutputEncoding = Encoding.UTF8;
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
+
+// 题库、作业和成绩都是 JSON，压缩后局域网传输量可以降到原来的三分之一左右。
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(
+    options => options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(
+    options => options.Level = CompressionLevel.Fastest);
+
+var listenUrl = builder.Configuration["Urls"] ?? "http://0.0.0.0:5180";
+builder.WebHost.UseUrls(listenUrl);
+
+// 配置了 PFX 证书后，把 Urls 改成 https://... 即可直接启用 HTTPS。
+var httpsCertificate = builder.Configuration["HttpsCertificate"];
+if (!string.IsNullOrWhiteSpace(httpsCertificate))
+{
+    var certificatePath = Path.IsPathRooted(httpsCertificate)
+        ? httpsCertificate
+        : Path.Combine(AppContext.BaseDirectory, httpsCertificate);
+    if (!File.Exists(certificatePath))
+    {
+        throw new FileNotFoundException($"HTTPS 证书文件不存在：{certificatePath}", certificatePath);
+    }
+
+    var certificate = X509CertificateLoader.LoadPkcs12FromFile(
+        certificatePath,
+        builder.Configuration["HttpsCertificatePassword"]);
+    builder.WebHost.ConfigureKestrel(options =>
+        options.ConfigureHttpsDefaults(https => https.ServerCertificate = certificate));
+}
+
+var databasePath = builder.Configuration["DatabasePath"] ?? "data/shengdong.db";
+if (!Path.IsPathRooted(databasePath))
+{
+    databasePath = Path.Combine(AppContext.BaseDirectory, databasePath);
+}
+
+var store = new DataStore(databasePath);
+var papers = SeedLoader.LoadPapers();
+var papersUpdated = store.ImportPapersIfChanged(papers, SeedLoader.Fingerprint());
+
+var app = builder.Build();
+
+app.UseResponseCompression();
+var contentTypeProvider = new FileExtensionContentTypeProvider();
+contentTypeProvider.Mappings[".webmanifest"] = "application/manifest+json";
+contentTypeProvider.Mappings[".apk"] = "application/vnd.android.package-archive";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypeProvider });
+
+// 手机端入口：/m 直接打开 PWA（/m 与 /m/ 由路由统一处理）。
+app.MapGet("/m", () => Results.Redirect("/m/index.html"));
+
+// 安卓安装包下载页：/app 直接打开。
+app.MapGet("/app", () => Results.Redirect("/app/index.html"));
+
+// iPhone 安装说明页：/ios 直接打开。
+app.MapGet("/ios", () => Results.Redirect("/ios/index.html"));
+
+// iOS Web Clip 描述文件：按访问地址生成，装完主屏幕出现“声动”图标并全屏打开手机端。
+// 不需要 Mac 或签名，iOS 直接在 Safari 里安装即可。
+app.MapGet("/ios/profile.mobileconfig", (HttpContext context, IWebHostEnvironment env) =>
+{
+    var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
+    var webRoot = env.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
+    var icon = ReadIcon(Path.Combine(webRoot, "m", "icons", "icon-512.png"));
+    var profile = BuildWebClipProfile(baseUrl, icon);
+    return Results.File(
+        Encoding.UTF8.GetBytes(profile),
+        "application/x-apple-aspen-config",
+        "shengdong.mobileconfig");
+});
+
+app.Use(async (context, next) =>
+{
+    var header = context.Request.Headers.Authorization.ToString();
+    if (header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+    {
+        var token = header[7..].Trim();
+        if (token.Length > 0)
+        {
+            var user = store.GetUserByToken(token);
+            if (user != null)
+            {
+                context.Items[AuthExtensions.UserItemKey] = user;
+                context.Items[AuthExtensions.TokenItemKey] = token;
+            }
+        }
+    }
+
+    await next();
+});
+
+ApiEndpoints.Map(app, store, builder.Configuration);
+
+// 等 Kestrel 真正开始监听后再打印地址，端口被占用时不会给出误导性的“监听成功”。
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    Console.WriteLine("========================================");
+    Console.WriteLine("  声动校园版 · 服务器");
+    Console.WriteLine("========================================");
+    Console.WriteLine($"题库题目：{store.CountQuestions()} 道{(papersUpdated ? "（已同步内置题库）" : "")}");
+    Console.WriteLine($"数据库：{store.DatabasePath}");
+    var scheme = listenUrl.StartsWith("https", StringComparison.OrdinalIgnoreCase) ? "https" : "http";
+    Console.WriteLine($"监听地址：{listenUrl}");
+    Console.WriteLine($"本机访问：{scheme}://localhost:{GetPort(listenUrl)}");
+    var lanAddresses = GetLanAddresses();
+    if (lanAddresses.Count > 0)
+    {
+        Console.WriteLine("局域网访问：");
+        foreach (var address in lanAddresses)
+        {
+            Console.WriteLine($"  {scheme}://{address}:{GetPort(listenUrl)}");
+        }
+    }
+    else
+    {
+        Console.WriteLine("局域网访问：未检测到可用 IPv4 地址");
+    }
+    var inviteCode = builder.Configuration["TeacherInviteCode"];
+    Console.WriteLine(string.IsNullOrWhiteSpace(inviteCode)
+        ? "教师注册邀请码：未配置（教师注册已禁用，请设置 TeacherInviteCode）"
+        : $"教师注册邀请码：{inviteCode}");
+    Console.WriteLine("按 Ctrl+C 停止服务器。");
+    Console.WriteLine("========================================");
+});
+
+app.Run();
+
+static int GetPort(string url)
+{
+    return Uri.TryCreate(url.Replace("0.0.0.0", "localhost"), UriKind.Absolute, out var uri)
+        ? uri.Port
+        : 5180;
+}
+
+static List<string> GetLanAddresses()
+{
+    try
+    {
+        return Dns.GetHostAddresses(Dns.GetHostName())
+            .Where(address => address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(address))
+            .Select(address => address.ToString())
+            .Distinct()
+            .ToList();
+    }
+    catch
+    {
+        return new List<string>();
+    }
+}
+
+// Web Clip 描述文件：安装后主屏幕生成图标，点击即全屏打开 /m/，不需要 Mac 或企业签名。
+static string BuildWebClipProfile(string baseUrl, byte[] icon)
+{
+    var iconData = icon.Length == 0 ? string.Empty : Convert.ToBase64String(icon);
+    var url = $"{baseUrl}/m/";
+    return $"""
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>FullScreen</key>
+			<true/>
+			<key>Icon</key>
+			<data>{iconData}</data>
+			<key>IgnoreManifestScope</key>
+			<true/>
+			<key>IsRemovable</key>
+			<true/>
+			<key>Label</key>
+			<string>声动</string>
+			<key>PayloadDescription</key>
+			<string>把声动放到主屏幕，像 App 一样全屏使用。</string>
+			<key>PayloadDisplayName</key>
+			<string>声动</string>
+			<key>PayloadIdentifier</key>
+			<string>cn.shengdong.app.webclip</string>
+			<key>PayloadType</key>
+			<string>com.apple.webClip.managed</string>
+			<key>PayloadUUID</key>
+			<string>7A4D2C3B-1F5E-4C88-9D2F-2B3C4D5E6F70</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>URL</key>
+			<string>{url}</string>
+		</dict>
+	</array>
+	<key>PayloadDisplayName</key>
+	<string>声动</string>
+	<key>PayloadIdentifier</key>
+	<string>cn.shengdong.app</string>
+	<key>PayloadOrganization</key>
+	<string>声动</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>6F3C1B2A-9E4D-4B77-8C1E-1A2B3C4D5E6F</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
+""";
+}
+
+static byte[] ReadIcon(string path)
+{
+    try
+    {
+        return File.Exists(path) ? File.ReadAllBytes(path) : Array.Empty<byte>();
+    }
+    catch
+    {
+        return Array.Empty<byte>();
+    }
+}

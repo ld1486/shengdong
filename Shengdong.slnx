@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shengdong.Server/Shengdong.Server.csproj" />
+    <Project Path="src/Shengdong.Shared/Shengdong.Shared.csproj" />
+    <Project Path="src/Shengdong.Client/Shengdong.Client.csproj" />
+    <Project Path="src/Shengdong.Student/Shengdong.Student.csproj" />
+    <Project Path="src/Shengdong.Teacher/Shengdong.Teacher.csproj" />
+  </Folder>
+</Solution>

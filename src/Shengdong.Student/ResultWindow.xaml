@@ -1,0 +1,34 @@
+<Window x:Class="Shengdong.Student.ResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Shengdong.Client.Ui"
+        Style="{StaticResource DialogWindow}"
+        Title="成绩报告"
+        Width="1080"
+        Height="800"
+        MinWidth="940"
+        MinHeight="640"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="2,0,2,16">
+            <StackPanel>
+                <TextBlock Text="成绩报告" Style="{StaticResource SectionTitle}" />
+                <TextBlock x:Name="HeaderSubtitle" Text="" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border Style="{StaticResource Pill}" Background="{StaticResource MintSoftBrush}" Margin="0,0,12,0">
+                    <TextBlock Text="已提交" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource GreenBrush}" />
+                </Border>
+                <Button Content="关闭" Style="{StaticResource PrimaryButton}" Width="88" Click="Close_Click" />
+            </StackPanel>
+        </Grid>
+
+        <ui:ResultView x:Name="Result" Grid.Row="1" />
+    </Grid>
+</Window>

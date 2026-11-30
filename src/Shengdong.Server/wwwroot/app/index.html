@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3546ce">
+  <title>下载声动 · 各端安装包</title>
+  <style>
+    :root { --brand:#4a61ee; --brand-dark:#3546ce; --bg:#f5f7fc; --ink:#1b2340; --muted:#7d8598; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+      font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; padding: 32px 18px 40px;
+    }
+    .hero {
+      width: 100%; max-width: 460px; border-radius: 24px; padding: 30px 24px 26px;
+      background: linear-gradient(140deg, #4a61ee, #3546ce); color: #fff;
+      box-shadow: 0 18px 40px rgba(46, 66, 196, .28); text-align: center;
+    }
+    .hero img { width: 84px; height: 84px; border-radius: 20px; }
+    .hero h1 { font-size: 24px; margin: 14px 0 4px; letter-spacing: 1px; }
+    .hero p { margin: 0; font-size: 13px; opacity: .82; }
+    .card {
+      width: 100%; max-width: 460px; background: #fff; border-radius: 20px;
+      padding: 22px 20px; margin-top: -18px; box-shadow: 0 14px 34px rgba(27, 35, 64, .1);
+    }
+    .btn {
+      display: block; text-align: center; text-decoration: none; color: #fff;
+      background: var(--brand); border-radius: 14px; padding: 14px 18px;
+      font-size: 16px; font-weight: 700; margin-top: 12px;
+    }
+    .btn:active { background: var(--brand-dark); }
+    .btn.teacher { background: #2f3ba8; }
+    .btn.ghost { background: #fff; color: var(--brand); border: 1px solid #dcd9f5; }
+    .btn small { display: block; font-size: 11px; font-weight: 400; opacity: .85; margin-top: 3px; }
+    .meta { text-align: center; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    h2 { font-size: 14px; margin: 20px 0 8px; }
+    ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 1.9; }
+    .tip {
+      margin-top: 16px; background: #fff7ef; border: 1px solid #ffe0c7; color: #b25c22;
+      border-radius: 12px; padding: 12px 14px; font-size: 12px; line-height: 1.7;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid a { text-align: center; text-decoration: none; color: var(--brand); font-size: 13px;
+      border: 1px solid #e5e3f3; border-radius: 12px; padding: 11px 6px; font-weight: 600; }
+    .foot { color: #9aa2b4; font-size: 12px; margin-top: 18px; text-align: center; line-height: 1.8; }
+    .foot a { color: var(--brand); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <img src="../m/icons/icon-256.png" alt="声动">
+    <h1>声动</h1>
+    <p>英语听说练习 · 各端安装包</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">安卓手机（两个 App，可同时安装）</h2>
+    <a class="btn" href="shengdong-student.apk" download>下载学生端 APK<small>做作业 · 专项练习 · 朗读 · 错题本 · 学习报告</small></a>
+    <a class="btn teacher" href="shengdong-teacher.apk" download>下载教师端 APK<small>班级管理 · 布置作业 · 学情分析</small></a>
+    <p class="meta">版本 1.0.0 · 各约 0.05 MB · 支持 Android 7.0 及以上</p>
+
+    <h2>安装步骤</h2>
+    <ol>
+      <li>学生装「学生端」，老师装「教师端」，两个 App 图标和名称不同，互不冲突</li>
+      <li>在通知栏或“文件管理 → 下载”里打开 APK，按提示允许“安装未知应用”</li>
+      <li>首次打开时输入服务器地址，例如 <b>http://192.168.1.10:5180</b></li>
+      <li>教师端用教师账号登录；学生用班级邀请码加入班级后即可看到作业</li>
+    </ol>
+
+    <h2>其他端</h2>
+    <div class="grid">
+      <a href="../ios/">iPhone / iPad</a>
+      <a href="../m/">手机网页版</a>
+    </div>
+    <p class="meta" style="text-align:left;margin-top:12px;line-height:1.8">
+      Windows 电脑有 3 个独立安装包：服务端、教师端、学生端，请找管理员领取对应的 exe；
+      三端合一另有「完整安装包」。
+    </p>
+
+    <div class="tip">
+      如果下载后提示“解析包出现问题”，请确认手机系统是 Android 7.0 以上；
+      部分手机需要在“设置 → 安全 → 安装未知应用”里允许浏览器安装。
+    </div>
+  </div>
+
+  <p class="foot">手机浏览器直接访问 <a href="../m/">网页版</a> · iPhone 用户 <a href="../ios/">安装到主屏幕</a></p>
+</body>
+</html>

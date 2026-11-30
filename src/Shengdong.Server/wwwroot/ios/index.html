@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3546ce">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>安装声动 · iPhone</title>
+  <style>
+    :root { --brand:#4a61ee; --brand-dark:#3546ce; --bg:#f5f7fc; --ink:#1b2340; --muted:#7d8598; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; padding: 32px 18px 40px;
+    }
+    .hero {
+      width: 100%; max-width: 420px; border-radius: 24px; padding: 30px 24px 26px;
+      background: linear-gradient(140deg, #4a61ee, #3546ce); color: #fff;
+      box-shadow: 0 18px 40px rgba(46, 66, 196, .28); text-align: center;
+    }
+    .hero img { width: 84px; height: 84px; border-radius: 20px; }
+    .hero h1 { font-size: 24px; margin: 14px 0 4px; letter-spacing: 1px; }
+    .hero p { margin: 0; font-size: 13px; opacity: .82; }
+    .card {
+      width: 100%; max-width: 420px; background: #fff; border-radius: 20px;
+      padding: 22px 20px; margin-top: -18px; box-shadow: 0 14px 34px rgba(27, 35, 64, .1);
+    }
+    .btn {
+      display: block; text-align: center; text-decoration: none; color: #fff;
+      background: var(--brand); border-radius: 14px; padding: 15px 18px;
+      font-size: 16px; font-weight: 700; margin-top: 4px;
+    }
+    .btn:active { background: var(--brand-dark); }
+    .meta { text-align: center; color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    h2 { font-size: 14px; margin: 20px 0 8px; }
+    ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; line-height: 1.9; }
+    .tip {
+      margin-top: 16px; background: #fff7ef; border: 1px solid #ffe0c7; color: #b25c22;
+      border-radius: 12px; padding: 12px 14px; font-size: 12px; line-height: 1.7;
+    }
+    .foot { color: #9aa2b4; font-size: 12px; margin-top: 18px; text-align: center; }
+    .foot a { color: var(--brand); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <img src="../m/icons/icon-256.png" alt="声动">
+    <h1>声动</h1>
+    <p>英语听说练习 · iPhone</p>
+  </div>
+
+  <div class="card">
+    <a class="btn" href="profile.mobileconfig">安装到主屏幕</a>
+    <p class="meta">一键生成主屏幕图标 · 全屏打开 · 无需 App Store</p>
+
+    <h2>安装步骤</h2>
+    <ol>
+      <li>用 <b>Safari</b> 打开本页（微信里点右上角“在浏览器打开”）</li>
+      <li>点击上方“安装到主屏幕”，允许下载描述文件</li>
+      <li>打开“设置 → 已下载描述文件 → 安装”</li>
+      <li>回到主屏幕，就会出现“声动”图标，点开即是全屏应用</li>
+    </ol>
+
+    <div class="tip">
+      安装时若提示“未签名”，属于正常现象，直接点“安装”即可；
+      这是把网页封装成主屏幕图标的配置，不会修改系统设置，随时可删除。
+    </div>
+  </div>
+
+  <p class="foot">也可以不装描述文件：Safari 打开 <a href="../m/">手机网页版</a> → 分享 → 添加到主屏幕</p>
+</body>
+</html>

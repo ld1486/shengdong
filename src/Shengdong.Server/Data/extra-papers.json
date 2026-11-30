@@ -1,0 +1,367 @@
+[
+  {
+    "id": "mock-04",
+    "code": "MOCK 04",
+    "title": "中考英语听说新题型综合卷",
+    "theme": "新题型",
+    "level": "进阶",
+    "levelKey": "advanced",
+    "duration": 25,
+    "totalScore": 30,
+    "description": "覆盖情景反应、图片选择、对话理解、短文理解、模仿朗读、篇章朗读和看图说话七种题型，适合考前完整演练。",
+    "tags": ["新题型", "综合模拟", "中考"],
+    "sections": [
+      {
+        "id": "p4-reaction",
+        "type": "reaction",
+        "title": "情景反应",
+        "shortTitle": "情景反应",
+        "instruction": "听句子，从 A、B、C 三个选项中选出最恰当的应答。每个句子播放两遍。",
+        "questions": [
+          {
+            "id": "p4-r1",
+            "type": "reaction",
+            "points": 2,
+            "script": "Would you like a cup of tea?",
+            "question": "选择最恰当的应答。",
+            "questionZh": "你想来杯茶吗？",
+            "options": ["Yes, please.", "You're welcome.", "It's a nice day."],
+            "answer": 0,
+            "explanation": "Would you like...? 的肯定回答常用 Yes, please."
+          },
+          {
+            "id": "p4-r2",
+            "type": "reaction",
+            "points": 2,
+            "script": "How do you go to school every day?",
+            "question": "选择最恰当的应答。",
+            "questionZh": "你每天怎么去上学？",
+            "options": ["By bus.", "At seven.", "In the classroom."],
+            "answer": 0,
+            "explanation": "How 询问方式，回答用 by bus 表示交通方式。"
+          },
+          {
+            "id": "p4-r3",
+            "type": "reaction",
+            "points": 2,
+            "script": "I'm sorry I'm late, Mr. Li.",
+            "question": "选择最恰当的应答。",
+            "questionZh": "对不起李老师，我迟到了。",
+            "options": ["That's all right.", "Thank you.", "See you."],
+            "answer": 0,
+            "explanation": "对方道歉时，常用 That's all right. 表示没关系。"
+          }
+        ]
+      },
+      {
+        "id": "p4-picture",
+        "type": "picture",
+        "title": "听句子选择图片",
+        "shortTitle": "图片选择",
+        "instruction": "听句子，从 A、B、C、D 四幅图片中选出与句子内容相符的一项。句子播放两遍。",
+        "questions": [
+          {
+            "id": "p4-p1",
+            "type": "picture",
+            "points": 3,
+            "script": "The girl is reading a book in the library.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "女孩正在图书馆里看书。",
+            "imageUrl": "/media/picture-choice.png",
+            "options": ["骑车", "在图书馆看书", "一家人吃饭", "打篮球"],
+            "answer": 1,
+            "explanation": "句子关键词是 reading a book 和 library，对应图片 B。"
+          }
+        ]
+      },
+      {
+        "id": "p4-dialogue",
+        "type": "dialogue",
+        "title": "对话理解",
+        "shortTitle": "对话理解",
+        "instruction": "听一段对话，回答后面的两个问题。对话播放两遍。",
+        "questions": [
+          {
+            "id": "p4-d1",
+            "type": "dialogue",
+            "points": 3,
+            "script": "M: Hi, Lily. Are you free this Saturday?\nW: Yes. What's up?\nM: There is a science show in the city museum. Would you like to go with me?\nW: Sure. How much is the ticket?\nM: It's free for students.\nW: Great. When shall we meet?\nM: Let's meet at the museum gate at 9:30.",
+            "question": "What are they going to do on Saturday?",
+            "questionZh": "他们周六打算做什么？",
+            "options": ["See a science show.", "Visit a friend.", "Go shopping."],
+            "answer": 0,
+            "explanation": "男士邀请女士去城市博物馆看科学展。"
+          },
+          {
+            "id": "p4-d2",
+            "type": "dialogue",
+            "points": 3,
+            "script": "M: Hi, Lily. Are you free this Saturday?\nW: Yes. What's up?\nM: There is a science show in the city museum. Would you like to go with me?\nW: Sure. How much is the ticket?\nM: It's free for students.\nW: Great. When shall we meet?\nM: Let's meet at the museum gate at 9:30.",
+            "question": "When will they meet?",
+            "questionZh": "他们什么时候见面？",
+            "options": ["At 9:00.", "At 9:30.", "At 10:00."],
+            "answer": 1,
+            "explanation": "对话最后约定 9:30 在博物馆门口见面。"
+          }
+        ]
+      },
+      {
+        "id": "p4-passage",
+        "type": "passage",
+        "title": "短文理解",
+        "shortTitle": "短文理解",
+        "instruction": "听一段短文，回答后面的两个问题。短文播放两遍。",
+        "questions": [
+          {
+            "id": "p4-pa1",
+            "type": "passage",
+            "points": 3,
+            "script": "Hello, everyone. I'm Tom. I'm a middle school student. Every morning I ride my bike to school. It takes me about fifteen minutes. My favorite subject is science because I like doing experiments. After school, I usually play basketball with my friends for an hour. I think it's a good way to relax.",
+            "question": "How does Tom go to school?",
+            "questionZh": "Tom 怎么去上学？",
+            "options": ["By bus.", "By bike.", "On foot."],
+            "answer": 1,
+            "explanation": "短文提到 Every morning I ride my bike to school."
+          },
+          {
+            "id": "p4-pa2",
+            "type": "passage",
+            "points": 3,
+            "script": "Hello, everyone. I'm Tom. I'm a middle school student. Every morning I ride my bike to school. It takes me about fifteen minutes. My favorite subject is science because I like doing experiments. After school, I usually play basketball with my friends for an hour. I think it's a good way to relax.",
+            "question": "Why does Tom like science?",
+            "questionZh": "Tom 为什么喜欢科学？",
+            "options": ["Because it's easy.", "Because he likes experiments.", "Because the teacher is kind."],
+            "answer": 1,
+            "explanation": "短文说明喜欢科学是因为喜欢做实验。"
+          }
+        ]
+      },
+      {
+        "id": "p4-imitate",
+        "type": "imitate",
+        "title": "模仿朗读",
+        "shortTitle": "模仿朗读",
+        "instruction": "先听一遍示范朗读，然后模仿朗读下面的短文。注意语音、语调和停顿。",
+        "questions": [
+          {
+            "id": "p4-i1",
+            "type": "imitate",
+            "points": 3,
+            "title": "My Family",
+            "script": "My name is Lucy. I have a big family. There are five people in my family: my parents, my brother, my sister and me. We live in a small town near the sea. On weekends, we often go to the beach together. I love my family very much.",
+            "passage": "My name is Lucy. I have a big family. There are five people in my family: my parents, my brother, my sister and me. We live in a small town near the sea. On weekends, we often go to the beach together. I love my family very much.",
+            "question": "先听示范，再模仿朗读。",
+            "questionZh": "先听一遍示范朗读，再模仿语音语调朗读。",
+            "sampleAnswer": "My name is Lucy. I have a big family. There are five people in my family: my parents, my brother, my sister and me. We live in a small town near the sea. On weekends, we often go to the beach together. I love my family very much.",
+            "answerSeconds": 60,
+            "prepSeconds": 10,
+            "tips": "注意 family、parents、together 的重音，句末语调自然下降。"
+          }
+        ]
+      },
+      {
+        "id": "p4-read",
+        "type": "read",
+        "title": "篇章朗读",
+        "shortTitle": "篇章朗读",
+        "instruction": "朗读下面的短文。注意单词发音、连读和句子重音。",
+        "questions": [
+          {
+            "id": "p4-rd1",
+            "type": "read",
+            "points": 3,
+            "title": "School Life",
+            "script": "School life is busy but interesting. We have four classes in the morning and two in the afternoon. My favorite class is English because we can sing songs and play games. After class, we often read books in the library. I enjoy my school life.",
+            "passage": "School life is busy but interesting. We have four classes in the morning and two in the afternoon. My favorite class is English because we can sing songs and play games. After class, we often read books in the library. I enjoy my school life.",
+            "question": "朗读下面的短文。",
+            "questionZh": "朗读短文，注意语音语调。",
+            "sampleAnswer": "School life is busy but interesting. We have four classes in the morning and two in the afternoon. My favorite class is English because we can sing songs and play games. After class, we often read books in the library. I enjoy my school life.",
+            "answerSeconds": 60,
+            "tips": "busy but interesting 之间可以稍作停顿，favorite 注意重音。"
+          }
+        ]
+      },
+      {
+        "id": "p4-describe",
+        "type": "describe",
+        "title": "看图说话",
+        "shortTitle": "看图说话",
+        "instruction": "观察图片，根据提示用英语描述图片内容。准备 30 秒，作答 90 秒。",
+        "questions": [
+          {
+            "id": "p4-ds1",
+            "type": "describe",
+            "points": 3,
+            "imageUrl": "/media/describe-park.png",
+            "topic": "A day in the park",
+            "topicZh": "公园里的一天",
+            "question": "Look at the picture. What are the children doing? Describe the picture in 5 to 8 sentences.",
+            "questionZh": "看图说话：描述孩子们在公园里的活动。",
+            "keywords": ["park", "kite", "picnic", "dog", "happy", "sunny"],
+            "prompts": ["Where are the children?", "What is each child doing?", "How do they feel?"],
+            "sampleAnswer": "It is a sunny day. Three children are playing in the park. A boy is flying a red kite. A girl is sitting on a picnic blanket with a teddy bear and a basket. Another boy is running with a dog. They are all very happy.",
+            "prepSeconds": 30,
+            "answerSeconds": 90,
+            "tips": "先总说场景，再分别描述人物活动，最后补充感受。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sync-7a-u3",
+    "code": "SYNC 7A U3",
+    "title": "七年级上册 · Unit 3 My Family",
+    "theme": "课文同步",
+    "level": "七年级",
+    "levelKey": "grade7",
+    "duration": 15,
+    "totalScore": 10,
+    "description": "围绕家庭成员与日常介绍，练模仿朗读、情景反应和话题表达。",
+    "tags": ["七年级上册", "Unit 3", "家庭"],
+    "sections": [
+      {
+        "id": "s7a3-imitate",
+        "type": "imitate",
+        "title": "模仿朗读",
+        "shortTitle": "模仿朗读",
+        "instruction": "先听示范，再模仿朗读课文句子。",
+        "questions": [
+          {
+            "id": "s7a3-i1",
+            "type": "imitate",
+            "points": 4,
+            "title": "My family photo",
+            "script": "This is a photo of my family. The man on the left is my father. He is a doctor. The woman next to him is my mother. She teaches English. The little girl is my sister. We are a happy family.",
+            "passage": "This is a photo of my family. The man on the left is my father. He is a doctor. The woman next to him is my mother. She teaches English. The little girl is my sister. We are a happy family.",
+            "question": "先听示范，再模仿朗读。",
+            "questionZh": "先听一遍，再模仿语音语调。",
+            "sampleAnswer": "This is a photo of my family. The man on the left is my father. He is a doctor. The woman next to him is my mother. She teaches English. The little girl is my sister. We are a happy family.",
+            "answerSeconds": 60,
+            "prepSeconds": 10
+          }
+        ]
+      },
+      {
+        "id": "s7a3-reaction",
+        "type": "reaction",
+        "title": "情景反应",
+        "shortTitle": "情景反应",
+        "instruction": "听句子，选择最恰当的应答。",
+        "questions": [
+          {
+            "id": "s7a3-r1",
+            "type": "reaction",
+            "points": 3,
+            "script": "How many people are there in your family?",
+            "question": "选择最恰当的应答。",
+            "questionZh": "你家有几口人？",
+            "options": ["There are four.", "I'm fourteen.", "It's near the park."],
+            "answer": 0,
+            "explanation": "How many 询问数量，回答 There are four."
+          }
+        ]
+      },
+      {
+        "id": "s7a3-topic",
+        "type": "topic",
+        "title": "话题表达",
+        "shortTitle": "话题表达",
+        "instruction": "围绕话题说 4 到 6 句话，注意内容完整和语句连贯。",
+        "questions": [
+          {
+            "id": "s7a3-t1",
+            "type": "topic",
+            "points": 3,
+            "topic": "My family",
+            "topicZh": "我的家庭",
+            "question": "Introduce your family in 4 to 6 sentences.",
+            "questionZh": "用 4 到 6 句话介绍你的家庭。",
+            "keywords": ["family", "father", "mother", "job", "love"],
+            "prompts": ["How many people are there in your family?", "What do your parents do?", "What do you often do together?"],
+            "sampleAnswer": "There are four people in my family: my father, my mother, my sister and me. My father is a driver and my mother is a nurse. On weekends, we often go hiking together. I love my family.",
+            "answerSeconds": 60,
+            "prepSeconds": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sync-8a-u5",
+    "code": "SYNC 8A U5",
+    "title": "八年级上册 · Unit 5 School Life",
+    "theme": "课文同步",
+    "level": "八年级",
+    "levelKey": "grade8",
+    "duration": 15,
+    "totalScore": 10,
+    "description": "围绕校园生活，练图片选择、对话理解和模仿朗读。",
+    "tags": ["八年级上册", "Unit 5", "校园生活"],
+    "sections": [
+      {
+        "id": "s8a5-picture",
+        "type": "picture",
+        "title": "听句子选择图片",
+        "shortTitle": "图片选择",
+        "instruction": "听句子，选择与内容相符的图片。",
+        "questions": [
+          {
+            "id": "s8a5-p1",
+            "type": "picture",
+            "points": 3,
+            "script": "The boy rides his bike to school every morning.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "男孩每天早上骑自行车上学。",
+            "imageUrl": "/media/picture-choice.png",
+            "options": ["骑车", "在图书馆看书", "一家人吃饭", "打篮球"],
+            "answer": 0,
+            "explanation": "句子关键词是 rides his bike，对应图片 A。"
+          }
+        ]
+      },
+      {
+        "id": "s8a5-dialogue",
+        "type": "dialogue",
+        "title": "对话理解",
+        "shortTitle": "对话理解",
+        "instruction": "听对话，回答问题。",
+        "questions": [
+          {
+            "id": "s8a5-d1",
+            "type": "dialogue",
+            "points": 3,
+            "script": "W: What club are you in this term, Jack?\nM: I'm in the basketball club. We practice every Tuesday and Thursday.\nW: That sounds fun. I want to join the reading club.",
+            "question": "Which club is Jack in?",
+            "questionZh": "Jack 参加了哪个社团？",
+            "options": ["The reading club.", "The basketball club.", "The music club."],
+            "answer": 1,
+            "explanation": "Jack 说自己参加了篮球社团。"
+          }
+        ]
+      },
+      {
+        "id": "s8a5-imitate",
+        "type": "imitate",
+        "title": "模仿朗读",
+        "shortTitle": "模仿朗读",
+        "instruction": "先听示范，再模仿朗读课文句子。",
+        "questions": [
+          {
+            "id": "s8a5-i1",
+            "type": "imitate",
+            "points": 4,
+            "title": "Our school",
+            "script": "Our school is not very big, but it is very beautiful. There are many trees and flowers in it. We have a big playground and a new library. Students can read books and do sports after class. I like my school very much.",
+            "passage": "Our school is not very big, but it is very beautiful. There are many trees and flowers in it. We have a big playground and a new library. Students can read books and do sports after class. I like my school very much.",
+            "question": "先听示范，再模仿朗读。",
+            "questionZh": "先听一遍，再模仿语音语调。",
+            "sampleAnswer": "Our school is not very big, but it is very beautiful. There are many trees and flowers in it. We have a big playground and a new library. Students can read books and do sports after class. I like my school very much.",
+            "answerSeconds": 60,
+            "prepSeconds": 10
+          }
+        ]
+      }
+    ]
+  }
+]

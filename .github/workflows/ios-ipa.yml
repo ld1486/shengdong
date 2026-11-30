@@ -1,0 +1,42 @@
+name: Build iOS IPA
+
+# 在 GitHub 的 macOS runner 上编译未签名 IPA，不需要本地有 Mac。
+# 运行后到 Actions 页面的 Artifacts 下载 shengdong-ipa。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: cd ios && xcodegen generate
+
+      - name: Build unsigned IPA
+        run: |
+          cd ios
+          xcodebuild \
+            -project Shengdong.xcodeproj \
+            -scheme Shengdong \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p Payload dist
+          cp -R build/Build/Products/Release-iphoneos/Shengdong.app Payload/
+          zip -qry dist/Shengdong-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shengdong-ipa
+          path: ios/dist/*.ipa

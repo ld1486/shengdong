@@ -1,0 +1,11 @@
+<Project>
+
+  <!-- 所有子项目共享的编译设置，避免在 5 个 csproj 里重复声明。 -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+</Project>
