@@ -1,9 +1,10 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using MaterialDesignThemes.Wpf;
 using Shengdong.Client;
 using Shengdong.Client.Ui;
 using Shengdong.Shared;
@@ -31,6 +32,13 @@ public partial class MainWindow : Window
             _toastTimer.Stop();
             Toast.Visibility = Visibility.Collapsed;
         };
+        ThemeIcon.Kind = ThemeService.IsDark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
+    }
+
+    private void ThemeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        ThemeService.Toggle();
+        ThemeIcon.Kind = ThemeService.IsDark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)

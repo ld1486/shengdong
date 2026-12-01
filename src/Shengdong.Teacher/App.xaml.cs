@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Threading;
 using Shengdong.Client;
+using Shengdong.Client.Ui;
 
 namespace Shengdong.Teacher;
 
@@ -10,6 +11,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         AppServices.Initialize();
+        ThemeService.Initialize();
+        WindowTheme.Initialize();
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         // 后台预热连接，不阻塞窗口显示。
         _ = AppServices.Api.WarmupAsync();

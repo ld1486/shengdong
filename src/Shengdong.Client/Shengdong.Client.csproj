@@ -5,6 +5,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="MaterialDesignThemes" Version="5.4.0" />
     <PackageReference Include="NAudio" Version="3.3.0" />
     <PackageReference Include="System.Speech" Version="11.0.0" />
   </ItemGroup>

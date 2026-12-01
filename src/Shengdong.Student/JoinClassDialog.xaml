@@ -1,6 +1,7 @@
-<Window x:Class="Shengdong.Student.JoinClassDialog"
+﻿<Window x:Class="Shengdong.Student.JoinClassDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         Style="{StaticResource DialogWindow}"
         Title="加入班级"
         Width="470"
@@ -18,9 +19,7 @@
 
         <StackPanel Orientation="Horizontal">
             <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource MintSoftBrush}">
-                <TextBlock Text="&#xE716;" FontFamily="{StaticResource IconFont}" FontSize="18"
-                           Foreground="{StaticResource GreenBrush}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{StaticResource GreenBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="加入班级" Style="{StaticResource SectionTitle}" FontSize="20" />

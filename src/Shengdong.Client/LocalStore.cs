@@ -12,6 +12,9 @@ public sealed class ClientSettings
 
     /// <summary>听力播放速度，对应 SpeechSynthesizer.Rate（-10 ~ 10）。</summary>
     public int SpeechRate { get; set; }
+
+    /// <summary>界面主题：Light / Dark。</summary>
+    public string Theme { get; set; } = "Light";
 }
 
 public static class LocalStore

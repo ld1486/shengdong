@@ -1,106 +1,116 @@
 ﻿<Window x:Class="Shengdong.Student.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         Style="{StaticResource AppWindow}"
         Title="声动 · 学生端"
-        Width="1080"
+        Width="1040"
         Height="720"
-        MinWidth="980"
-        MinHeight="660"
+        MinWidth="940"
+        MinHeight="640"
         WindowStartupLocation="CenterScreen"
         PreviewKeyDown="Window_PreviewKeyDown">
+
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="450" />
+            <ColumnDefinition Width="420" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0">
-            <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Offset="0" Color="#131C42" />
-                    <GradientStop Offset="0.55" Color="#29357C" />
-                    <GradientStop Offset="1" Color="#4A61EE" />
-                </LinearGradientBrush>
-            </Border.Background>
-            <Grid ClipToBounds="True">
-                <Ellipse Width="340" Height="340" Fill="#12FFFFFF"
-                         HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-120,-120,0" />
-                <Ellipse Width="250" Height="250" Fill="#0EFFFFFF"
-                         HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-100,0,0,-90" />
-                <Ellipse Width="88" Height="88" Stroke="#22FFFFFF" StrokeThickness="1"
-                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,76,96" />
+        <!-- 品牌栏：纯色表面 + 细分割线，不使用渐变与装饰图形 -->
+        <Border Grid.Column="0" Style="{StaticResource Sidebar}" Padding="48,44">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <StackPanel Margin="50,52,44,46" VerticalAlignment="Center">
-                    <Image Width="74" Height="74" HorizontalAlignment="Left"
+                <StackPanel>
+                    <Image Width="56" Height="56" HorizontalAlignment="Left"
                            Source="pack://application:,,,/Assets/app-256.png" />
-                    <TextBlock Text="声动" FontSize="43" FontWeight="Bold" Foreground="White"
-                               Margin="0,22,0,0" />
-                    <TextBlock Text="学生练习端" FontSize="19" FontWeight="SemiBold"
-                               Foreground="#E6EBFF" Margin="0,5,0,0" />
-                    <TextBlock Text="听清楚，说出口，看见自己的进步。" FontSize="13"
-                               Foreground="#B6C3F0" Margin="0,12,0,0" TextWrapping="Wrap" />
-
-                    <StackPanel Margin="0,38,0,0">
-                        <Grid Margin="0,0,0,15">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="36" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="28" Height="28" CornerRadius="9" Background="#22FFFFFF">
-                                <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                <TextBlock Text="在线作业" FontSize="14" FontWeight="SemiBold" Foreground="White" />
-                                <TextBlock Text="听力、朗读、情景与话题练习" FontSize="11" Foreground="#B6C3F0" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Grid>
-                        <Grid Margin="0,0,0,15">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="36" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="28" Height="28" CornerRadius="9" Background="#22FFFFFF">
-                                <TextBlock Text="&#xE720;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                <TextBlock Text="开口练习" FontSize="14" FontWeight="SemiBold" Foreground="White" />
-                                <TextBlock Text="录音识别，可校对修改" FontSize="11" Foreground="#B6C3F0" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="36" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="28" Height="28" CornerRadius="9" Background="#22FFFFFF">
-                                <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                           Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                <TextBlock Text="成长报告" FontSize="14" FontWeight="SemiBold" Foreground="White" />
-                                <TextBlock Text="每次提交都有维度反馈" FontSize="11" Foreground="#B6C3F0" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-
-                    <Border Background="#16FFFFFF" CornerRadius="12" Padding="14,11" Margin="0,40,0,0">
-                        <TextBlock Text="初中英语听说训练 · 校园版" FontSize="12" Foreground="#D8E0FF" />
-                    </Border>
+                    <TextBlock Text="声动" FontSize="30" FontWeight="SemiBold" Margin="0,18,0,0" />
+                    <TextBlock Text="学生练习端" FontSize="14" Foreground="{DynamicResource Brush.TextSecondary}"
+                               Margin="0,4,0,0" />
+                    <TextBlock Text="听清楚，说出口，看见自己的进步。" FontSize="12"
+                               Foreground="{DynamicResource Brush.TextTertiary}"
+                               Margin="0,12,0,0" TextWrapping="Wrap" />
                 </StackPanel>
+
+                <StackPanel Grid.Row="1" VerticalAlignment="Top" Margin="0,48,0,0">
+                    <Grid Margin="0,0,0,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="32" Height="32" CornerRadius="10"
+                                Background="{DynamicResource Brush.PrimarySoft}">
+                            <materialDesign:PackIcon Kind="ClipboardTextOutline" Width="17" Height="17"
+                                                     Foreground="{DynamicResource Brush.Primary}"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="在线作业" FontSize="13" FontWeight="SemiBold" />
+                            <TextBlock Text="听力、朗读、情景与话题练习" FontSize="11"
+                                       Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="0,0,0,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="32" Height="32" CornerRadius="10"
+                                Background="{DynamicResource Brush.PrimarySoft}">
+                            <materialDesign:PackIcon Kind="Microphone" Width="17" Height="17"
+                                                     Foreground="{DynamicResource Brush.Primary}"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="开口练习" FontSize="13" FontWeight="SemiBold" />
+                            <TextBlock Text="录音识别，可校对修改" FontSize="11"
+                                       Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="32" Height="32" CornerRadius="10"
+                                Background="{DynamicResource Brush.PrimarySoft}">
+                            <materialDesign:PackIcon Kind="ChartLine" Width="17" Height="17"
+                                                     Foreground="{DynamicResource Brush.Primary}"
+                                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="成长报告" FontSize="13" FontWeight="SemiBold" />
+                            <TextBlock Text="每次提交都有维度反馈" FontSize="11"
+                                       Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2" Text="初中英语听说训练 · 校园版" Style="{StaticResource CaptionText}" />
             </Grid>
         </Border>
 
-        <Grid Grid.Column="1" Background="{StaticResource BgBrush}">
+        <!-- 表单区 -->
+        <Grid Grid.Column="1">
+            <Button x:Name="ThemeButton" Style="{StaticResource IconButton}"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,20,0"
+                    ToolTip="切换深色 / 浅色" AutomationProperties.Name="切换主题" Click="ThemeToggle_Click">
+                <materialDesign:PackIcon x:Name="ThemeIcon" Kind="WeatherNight" Width="18" Height="18" />
+            </Button>
+
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel MaxWidth="400" Margin="54,42,54,34" HorizontalAlignment="Center">
+                <StackPanel MaxWidth="380" Margin="48,56,48,40" VerticalAlignment="Center"
+                            HorizontalAlignment="Center">
                     <TextBlock x:Name="WelcomeTitle" Text="学生登录" Style="{StaticResource PageTitle}" />
                     <TextBlock x:Name="WelcomeSubtitle" Text="登录后查看老师布置的作业，完成听说练习。"
-                               Style="{StaticResource MutedText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                               Style="{StaticResource MutedText}" Margin="0,8,0,0" />
 
-                    <StackPanel Orientation="Horizontal" Margin="0,24,0,18">
+                    <StackPanel Orientation="Horizontal" Margin="0,24,0,20">
                         <RadioButton x:Name="LoginTab" Content="登录" Style="{StaticResource TabButton}"
                                      IsChecked="True" Checked="Mode_Changed" />
                         <RadioButton x:Name="RegisterTab" Content="注册学生账号" Style="{StaticResource TabButton}"
@@ -114,7 +124,7 @@
                         <TextBlock Text="密码" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
                         <PasswordBox x:Name="LoginPassword" Style="{StaticResource PasswordInput}" />
                         <Button x:Name="LoginButton" Content="登录" Style="{StaticResource PrimaryButton}"
-                                Height="46" Margin="0,24,0,0" Click="Login_Click" />
+                                Height="44" Margin="0,24,0,0" Click="Login_Click" />
                     </StackPanel>
 
                     <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
@@ -126,20 +136,20 @@
                         <TextBlock Text="密码（至少 6 位）" Style="{StaticResource LabelText}" Margin="0,14,0,6" />
                         <PasswordBox x:Name="RegisterPassword" Style="{StaticResource PasswordInput}" />
                         <Button x:Name="RegisterButton" Content="注册并登录" Style="{StaticResource PrimaryButton}"
-                                Height="46" Margin="0,22,0,0" Click="Register_Click" />
+                                Height="44" Margin="0,22,0,0" Click="Register_Click" />
                         <TextBlock Text="注册后输入老师提供的班级邀请码即可加入班级。"
-                                   Style="{StaticResource SmallMutedText}" Margin="0,9,0,0" TextWrapping="Wrap" />
+                                   Style="{StaticResource SmallMutedText}" Margin="0,10,0,0" />
                     </StackPanel>
 
-                    <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" FontSize="12"
+                    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Brush.Danger}" FontSize="12"
                                TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
 
-                    <Border Style="{StaticResource SoftCard}" Margin="0,24,0,0">
+                    <Border Style="{StaticResource SoftCard}" Margin="0,24,0,0" Padding="16">
                         <StackPanel>
-                            <TextBlock Text="服务器地址" Style="{StaticResource LabelText}" Margin="0,0,0,6" />
+                            <TextBlock Text="服务器地址" Style="{StaticResource LabelText}" />
                             <TextBox x:Name="ServerBox" Style="{StaticResource InputBox}" />
-                            <TextBlock Text="本机运行填 http://localhost:5180；局域网内填写服务器电脑的 IP，例如 http://192.168.1.10:5180。"
-                                       Style="{StaticResource SmallMutedText}" TextWrapping="Wrap" Margin="0,7,0,0" />
+                            <TextBlock Text="本机填 http://localhost:5180；局域网填服务器电脑的 IP。"
+                                       Style="{StaticResource SmallMutedText}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
 

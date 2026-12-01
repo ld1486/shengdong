@@ -6,7 +6,8 @@
 - **11 种听说题型**、6 套内置试卷、50 道题，开箱即用
 - **服务端统一评分**：关键词覆盖、文本相似度、流利度、完整度、发音多维度打分
 - **学情闭环**：作业进度、逐题得分率、选择题正确率、成绩分布、学习报告与趋势
-- 技术栈：.NET 10 + WPF + ASP.NET Core Minimal API + SQLite + 原生 WebView 外壳
+- 技术栈：.NET 10 + WPF + MaterialDesignInXaml + ASP.NET Core Minimal API + SQLite + 原生 WebView 外壳
+- 界面支持**深色 / 浅色**一键切换，统一间距、圆角与柔和阴影，无渐变装饰
 
 ---
 
@@ -85,6 +86,23 @@
 - 默认监听 `0.0.0.0:5180`，控制台自动打印本机与局域网地址
 
 ---
+
+## 界面与主题
+
+桌面端使用 **WPF + MaterialDesignInXaml 5.4**，自建一套语义化设计令牌：
+
+| 项 | 取值 |
+| --- | --- |
+| 主色 | `#4A61EE`（浅色）/ `#7C8CFF`（深色，同色相提高明度） |
+| 间距 | 4 / 8 / 12 / 16 / 20 / 24 / 28 |
+| 圆角 | 卡片 12、输入与按钮 10、徽标 999 |
+| 阴影 | 仅卡片与浮层，低透明度、无渐变 |
+| 字体 | Microsoft YaHei UI |
+
+- 所有窗口、对话框、答题页共用 `Theme.xaml` 中的组件样式；颜色只通过 `DynamicResource` 引用语义画刷。
+- 右上角月亮 / 太阳按钮切换明暗，系统标题栏同步切换；选择写入 `client-settings.json`，下次启动沿用。
+- `Theme.Light.xaml` / `Theme.Dark.xaml` 只定义调色板，替换字典即可整体换肤；`ThemeService` 负责切换与持久化。
+- 图标统一使用 MaterialDesign `PackIcon`，不再混用系统字形。
 
 ## 题库与题型
 
@@ -444,6 +462,11 @@ src/
   Shengdong.Setup/                Windows 自解压安装器
   Shengdong.Shared/               DTO、题目模型、评分引擎
   Shengdong.Client/               共享 API、音频、主题、图表控件
+    Ui/Theme.xaml                 设计系统与控件样式
+    Ui/Theme.Light.xaml           浅色调色板
+    Ui/Theme.Dark.xaml            深色调色板
+    Ui/ThemeService.cs            换肤与持久化
+    Ui/WindowTheme.cs             系统标题栏深色适配
 dist/                             发布产物（安装包 / APK / iOS 包）
 ```
 
@@ -551,7 +574,7 @@ Windows 11 智能应用控制拦截了未签名程序。开发机可在「Window
 | 评分引擎 | `Shengdong.Shared/ScoringEngine.cs` |
 | 题型定义 | `Shengdong.Shared/Question.cs`（`QuestionTypes`） |
 | 客户端 API | `Shengdong.Client/ApiClient.cs` |
-| 主题与控件 | `Shengdong.Client/Ui/`（`Theme.xaml`、`RadarChart`、`TrendChart`、`ResultView`） |
+| 主题与控件 | `Shengdong.Client/Ui/`（`Theme.xaml`、`Theme.Light/Dark.xaml`、`ThemeService`、`RadarChart`、`TrendChart`、`ResultView`） |
 | 令牌加密 / 草稿 | `Shengdong.Client/Security/DpapiProtector.cs`、`AnswerDraftStore.cs` |
 | 安卓外壳 | `android/app/src/main/java/cn/shengdong/app/`（`MainActivity`、`SetupActivity`、`Flavor`） |
 | iOS 外壳 | `ios/Shengdong/`（`MainViewController`、`SpeechBridge`） |

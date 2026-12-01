@@ -1,0 +1,79 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        浅色主题调色板。
+        只定义颜色与画刷；控件样式在 Theme.xaml，通过 DynamicResource 引用这里的画刷，
+        因此运行时替换本字典即可整体换肤。
+    -->
+
+    <Color x:Key="Palette.Background">#F5F6FA</Color>
+    <Color x:Key="Palette.Surface">#FFFFFF</Color>
+    <Color x:Key="Palette.SurfaceAlt">#EFF1F7</Color>
+    <Color x:Key="Palette.SurfaceHover">#E8EBF4</Color>
+    <Color x:Key="Palette.Border">#E2E5EE</Color>
+    <Color x:Key="Palette.BorderStrong">#CBD1E0</Color>
+    <Color x:Key="Palette.TextPrimary">#171A2B</Color>
+    <Color x:Key="Palette.TextSecondary">#6B7280</Color>
+    <Color x:Key="Palette.TextTertiary">#9AA1B2</Color>
+    <Color x:Key="Palette.Primary">#4A61EE</Color>
+    <Color x:Key="Palette.PrimaryHover">#3A4FD6</Color>
+    <Color x:Key="Palette.PrimaryPressed">#2F42BC</Color>
+    <Color x:Key="Palette.PrimarySoft">#EDF0FE</Color>
+    <Color x:Key="Palette.OnPrimary">#FFFFFF</Color>
+    <Color x:Key="Palette.Success">#17845C</Color>
+    <Color x:Key="Palette.SuccessSoft">#E4F5EE</Color>
+    <Color x:Key="Palette.Warning">#A96400</Color>
+    <Color x:Key="Palette.WarningSoft">#FDF1DF</Color>
+    <Color x:Key="Palette.Danger">#C93B3B</Color>
+    <Color x:Key="Palette.DangerSoft">#FCEAEA</Color>
+    <Color x:Key="Palette.Overlay">#66171A2B</Color>
+
+    <SolidColorBrush x:Key="Brush.Background" Color="{StaticResource Palette.Background}" />
+    <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Palette.Surface}" />
+    <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="{StaticResource Palette.SurfaceAlt}" />
+    <SolidColorBrush x:Key="Brush.SurfaceHover" Color="{StaticResource Palette.SurfaceHover}" />
+    <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Palette.Border}" />
+    <SolidColorBrush x:Key="Brush.BorderStrong" Color="{StaticResource Palette.BorderStrong}" />
+    <SolidColorBrush x:Key="Brush.TextPrimary" Color="{StaticResource Palette.TextPrimary}" />
+    <SolidColorBrush x:Key="Brush.TextSecondary" Color="{StaticResource Palette.TextSecondary}" />
+    <SolidColorBrush x:Key="Brush.TextTertiary" Color="{StaticResource Palette.TextTertiary}" />
+    <SolidColorBrush x:Key="Brush.Primary" Color="{StaticResource Palette.Primary}" />
+    <SolidColorBrush x:Key="Brush.PrimaryHover" Color="{StaticResource Palette.PrimaryHover}" />
+    <SolidColorBrush x:Key="Brush.PrimaryPressed" Color="{StaticResource Palette.PrimaryPressed}" />
+    <SolidColorBrush x:Key="Brush.PrimarySoft" Color="{StaticResource Palette.PrimarySoft}" />
+    <SolidColorBrush x:Key="Brush.OnPrimary" Color="{StaticResource Palette.OnPrimary}" />
+    <SolidColorBrush x:Key="Brush.Success" Color="{StaticResource Palette.Success}" />
+    <SolidColorBrush x:Key="Brush.SuccessSoft" Color="{StaticResource Palette.SuccessSoft}" />
+    <SolidColorBrush x:Key="Brush.Warning" Color="{StaticResource Palette.Warning}" />
+    <SolidColorBrush x:Key="Brush.WarningSoft" Color="{StaticResource Palette.WarningSoft}" />
+    <SolidColorBrush x:Key="Brush.Danger" Color="{StaticResource Palette.Danger}" />
+    <SolidColorBrush x:Key="Brush.DangerSoft" Color="{StaticResource Palette.DangerSoft}" />
+    <SolidColorBrush x:Key="Brush.Overlay" Color="{StaticResource Palette.Overlay}" />
+
+    <!-- 兼容旧样式键名，避免一次性改动全部窗口时漏引用 -->
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource Palette.Background}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Palette.Surface}" />
+    <SolidColorBrush x:Key="SurfaceSoftBrush" Color="{StaticResource Palette.SurfaceAlt}" />
+    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Palette.TextPrimary}" />
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource Palette.TextSecondary}" />
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource Palette.Border}" />
+    <SolidColorBrush x:Key="LineStrongBrush" Color="{StaticResource Palette.BorderStrong}" />
+    <SolidColorBrush x:Key="BrandBrush" Color="{StaticResource Palette.Primary}" />
+    <SolidColorBrush x:Key="BrandDarkBrush" Color="{StaticResource Palette.PrimaryHover}" />
+    <SolidColorBrush x:Key="BrandSoftBrush" Color="{StaticResource Palette.PrimarySoft}" />
+    <SolidColorBrush x:Key="NavyBrush" Color="{StaticResource Palette.TextPrimary}" />
+    <SolidColorBrush x:Key="NavyLightBrush" Color="{StaticResource Palette.TextSecondary}" />
+    <SolidColorBrush x:Key="GreenBrush" Color="{StaticResource Palette.Success}" />
+    <SolidColorBrush x:Key="GreenSoftBrush" Color="{StaticResource Palette.SuccessSoft}" />
+    <SolidColorBrush x:Key="RedBrush" Color="{StaticResource Palette.Danger}" />
+    <SolidColorBrush x:Key="RedSoftBrush" Color="{StaticResource Palette.DangerSoft}" />
+    <SolidColorBrush x:Key="OrangeBrush" Color="{StaticResource Palette.Warning}" />
+    <SolidColorBrush x:Key="OrangeSoftBrush" Color="{StaticResource Palette.WarningSoft}" />
+    <SolidColorBrush x:Key="MintBrush" Color="{StaticResource Palette.Success}" />
+    <SolidColorBrush x:Key="MintSoftBrush" Color="{StaticResource Palette.SuccessSoft}" />
+    <SolidColorBrush x:Key="LavBrush" Color="{StaticResource Palette.Primary}" />
+    <SolidColorBrush x:Key="LavSoftBrush" Color="{StaticResource Palette.PrimarySoft}" />
+
+</ResourceDictionary>

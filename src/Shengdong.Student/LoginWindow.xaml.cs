@@ -1,7 +1,9 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
+using MaterialDesignThemes.Wpf;
 using Shengdong.Client;
+using Shengdong.Client.Ui;
 using Shengdong.Shared;
 
 namespace Shengdong.Student;
@@ -15,6 +17,13 @@ public partial class LoginWindow : Window
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        ThemeIcon.Kind = ThemeService.IsDark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
+    }
+
+    private void ThemeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        ThemeService.Toggle();
+        ThemeIcon.Kind = ThemeService.IsDark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

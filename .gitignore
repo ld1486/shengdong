@@ -38,3 +38,6 @@ ios/dist/
 
 # WorkBuddy 本地记忆与工程数据
 .workbuddy/
+
+# 本机调试启动配置
+**/Properties/launchSettings.json
