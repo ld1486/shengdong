@@ -5,6 +5,9 @@
         <item name="android:statusBarColor">@color/brand_dark</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">@bool/light_navigation_bar</item>
+        <!-- 网页自己实现深色，禁止系统再叠一层强制深色 -->
+        <item name="android:forceDarkAllowed">false</item>
         <item name="android:colorAccent">@color/brand</item>
         <item name="android:colorPrimary">@color/brand</item>
         <item name="android:colorPrimaryDark">@color/brand_dark</item>

@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -409,8 +409,8 @@ public partial class AnswerWindow : Window
 
         var answered = state.HasContent;
         AnswerStatusText.Text = answered ? "已作答" : "未作答";
-        AnswerStatusPill.Background = (Brush)FindResource(answered ? "MintSoftBrush" : "SurfaceSoftBrush");
-        AnswerStatusText.Foreground = (Brush)FindResource(answered ? "GreenBrush" : "MutedBrush");
+        AnswerStatusPill.SetResourceReference(Border.BackgroundProperty, answered ? "MintSoftBrush" : "SurfaceSoftBrush");
+        AnswerStatusText.SetResourceReference(TextBlock.ForegroundProperty, answered ? "GreenBrush" : "MutedBrush");
         UpdateQuestionMap();
     }
 

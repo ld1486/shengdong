@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#FF4B46DE</color>
-    <color name="brand_dark">#FF2E42C4</color>
-    <color name="bg">#FFF6F5F0</color>
+    <color name="brand">#FF4A61EE</color>
+    <color name="brand_dark">#FF3546CE</color>
+    <color name="on_brand">#FFFFFFFF</color>
+    <color name="bg">#FFF5F7FC</color>
     <color name="surface">#FFFFFFFF</color>
     <color name="ink">#FF1B2340</color>
-    <color name="muted">#FF7D8598</color>
-    <color name="line">#FFE8E7E1</color>
+    <color name="muted">#FF6B7488</color>
+    <color name="line">#FFE4E7F0</color>
 </resources>

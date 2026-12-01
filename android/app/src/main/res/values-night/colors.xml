@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系统深色模式下，原生外壳（启动页、状态栏、导航栏、错误页）跟随网页的深色令牌。 -->
+    <color name="brand">#FF7C8CFF</color>
+    <color name="brand_dark">#FF0F1117</color>
+    <color name="on_brand">#FF101425</color>
+    <color name="bg">#FF0F1117</color>
+    <color name="surface">#FF171B24</color>
+    <color name="ink">#FFEEF0F6</color>
+    <color name="muted">#FF98A0B3</color>
+    <color name="line">#FF262B37</color>
+</resources>

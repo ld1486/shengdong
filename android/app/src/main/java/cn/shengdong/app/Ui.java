@@ -2,6 +2,7 @@ package cn.shengdong.app;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -14,15 +15,43 @@ import android.widget.LinearLayout;
 /** 与手机端网页一致的配色和少量控件工厂，避免引入 AppCompat 依赖。 */
 public final class Ui {
 
-    public static final int BRAND = 0xFF4B46DE;
-    public static final int BRAND_DARK = 0xFF2E42C4;
-    public static final int BG = 0xFFF6F5F0;
-    public static final int SURFACE = 0xFFFFFFFF;
-    public static final int INK = 0xFF1B2340;
-    public static final int MUTED = 0xFF7D8598;
-    public static final int LINE = 0xFFE8E7E1;
+    public static final int BRAND = 0xFF4A61EE;
     public static final int GREEN = 0xFF1E9F7E;
     public static final int RED = 0xFFE95656;
+
+    // 颜色统一从资源取，values-night 里换一套值即可跟随系统深色。
+    public static boolean isNight(Context context) {
+        return (context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    public static int bg(Context context) {
+        return context.getColor(R.color.bg);
+    }
+
+    public static int surface(Context context) {
+        return context.getColor(R.color.surface);
+    }
+
+    public static int ink(Context context) {
+        return context.getColor(R.color.ink);
+    }
+
+    public static int muted(Context context) {
+        return context.getColor(R.color.muted);
+    }
+
+    public static int line(Context context) {
+        return context.getColor(R.color.line);
+    }
+
+    public static int brandDark(Context context) {
+        return context.getColor(R.color.brand_dark);
+    }
+
+    public static int onBrand(Context context) {
+        return context.getColor(R.color.on_brand);
+    }
 
     private Ui() {
     }
@@ -57,14 +86,14 @@ public final class Ui {
     }
 
     public static Button primaryButton(Context context, String text) {
-        Button button = baseButton(context, text, Color.WHITE);
-        button.setBackground(ripple(rounded(BRAND, 14, context), 0x33FFFFFF));
+        Button button = baseButton(context, text, onBrand(context));
+        button.setBackground(ripple(rounded(context.getColor(R.color.brand), 14, context), 0x33FFFFFF));
         return button;
     }
 
     public static Button secondaryButton(Context context, String text) {
-        Button button = baseButton(context, text, BRAND);
-        button.setBackground(ripple(stroked(SURFACE, LINE, 14, context), 0x114B46DE));
+        Button button = baseButton(context, text, context.getColor(R.color.brand));
+        button.setBackground(ripple(stroked(surface(context), line(context), 14, context), 0x114A61EE));
         return button;
     }
 
@@ -93,7 +122,7 @@ public final class Ui {
     public static LinearLayout card(Context context, int paddingDp) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(rounded(SURFACE, 20, context));
+        card.setBackground(rounded(surface(context), 20, context));
         card.setElevation(dp(context, 5));
         card.setPadding(dp(context, paddingDp), dp(context, paddingDp),
                 dp(context, paddingDp), dp(context, paddingDp));

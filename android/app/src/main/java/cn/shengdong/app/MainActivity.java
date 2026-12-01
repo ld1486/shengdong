@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(Ui.bg(this));
 
         webView = new WebView(this);
         configureWebView();
@@ -136,18 +136,18 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setBackgroundColor(Ui.BG);
+        box.setBackgroundColor(Ui.bg(this));
         box.setPadding(Ui.dp(this, 30), Ui.dp(this, 30), Ui.dp(this, 30), Ui.dp(this, 30));
 
         TextView title = new TextView(this);
         title.setText("连不上服务器");
-        title.setTextColor(Ui.INK);
+        title.setTextColor(Ui.ink(this));
         title.setTextSize(20);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         box.addView(title);
 
         errorDetail = new TextView(this);
-        errorDetail.setTextColor(Ui.MUTED);
+        errorDetail.setTextColor(Ui.muted(this));
         errorDetail.setTextSize(14);
         errorDetail.setLineSpacing(Ui.dp(this, 4), 1f);
         errorDetail.setGravity(Gravity.CENTER);
@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
             settings.setSafeBrowsingEnabled(false);
         }
 
-        webView.setBackgroundColor(Ui.BG);
+        webView.setBackgroundColor(Ui.bg(this));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.addJavascriptInterface(new Bridge(), "ShengdongNative");
         webView.setWebViewClient(new WebViewClient() {

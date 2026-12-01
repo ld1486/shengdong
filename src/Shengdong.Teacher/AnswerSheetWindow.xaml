@@ -29,10 +29,10 @@
 
         <Grid Grid.Row="1">
             <ui:ResultView x:Name="Result" />
-            <Border x:Name="StatePanel" Background="{StaticResource SurfaceBrush}" CornerRadius="14" Padding="30">
+            <Border x:Name="StatePanel" Background="{DynamicResource SurfaceBrush}" CornerRadius="14" Padding="30">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <ProgressBar x:Name="LoadingBar" IsIndeterminate="True" Width="220" Height="4"
-                                 Foreground="{StaticResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}" />
+                                 Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}" />
                     <TextBlock x:Name="StateText" Text="正在加载答卷..." Style="{StaticResource MutedText}"
                                HorizontalAlignment="Center" Margin="0,12,0,0" TextWrapping="Wrap" MaxWidth="460" />
                 </StackPanel>

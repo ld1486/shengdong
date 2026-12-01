@@ -95,7 +95,8 @@
         </Border>
 
         <Grid Grid.Column="1">
-            <Button x:Name="ThemeButton" Style="{StaticResource IconButton}"
+            <!-- 必须盖在 ScrollViewer 之上，否则点击会被滚动区域吃掉 -->
+            <Button x:Name="ThemeButton" Style="{StaticResource IconButton}" Panel.ZIndex="10"
                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,20,0"
                     ToolTip="切换深色 / 浅色" AutomationProperties.Name="切换主题" Click="ThemeToggle_Click">
                 <materialDesign:PackIcon x:Name="ThemeIcon" Kind="WeatherNight" Width="18" Height="18" />

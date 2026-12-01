@@ -14,6 +14,64 @@ const APP_ROLE = (() => {
 })();
 const IS_TEACHER = APP_ROLE === 'teacher';
 
+// 支持 /m/?tab=me 这类直达链接（老师发链接、排查问题都好用）。
+const START_TAB = (() => {
+  const tab = new URLSearchParams(location.search).get('tab');
+  const allowed = new Set(['homework', 'practice', 'mistakes', 'report', 'classes', 'homework', 'analysis', 'me']);
+  return tab && allowed.has(tab) ? tab : '';
+})();
+
+/* ---------------- 外观（深色 / 浅色） ---------------- */
+
+const THEME_KEY = 'sd_theme';
+const THEME_MEDIA = window.matchMedia('(prefers-color-scheme: dark)');
+
+function themePref() {
+  const saved = localStorage.getItem(THEME_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'auto';
+}
+
+function resolvedTheme(pref = themePref()) {
+  return pref === 'auto' ? (THEME_MEDIA.matches ? 'dark' : 'light') : pref;
+}
+
+function applyTheme(pref = themePref()) {
+  const theme = resolvedTheme(pref);
+  document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f1117' : '#4a61ee');
+  $$('[data-theme-choice]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.themeChoice === pref);
+  });
+}
+
+function setTheme(pref) {
+  if (pref === 'auto') localStorage.removeItem(THEME_KEY);
+  else localStorage.setItem(THEME_KEY, pref);
+  applyTheme(pref);
+  toast(pref === 'auto' ? '已跟随系统外观' : pref === 'dark' ? '已切换到深色' : '已切换到浅色');
+}
+
+// 老版本安卓 WebView 只有 addListener，没有 addEventListener。
+const onSystemThemeChange = () => {
+  if (themePref() === 'auto') applyTheme('auto');
+};
+if (THEME_MEDIA.addEventListener) THEME_MEDIA.addEventListener('change', onSystemThemeChange);
+else if (THEME_MEDIA.addListener) THEME_MEDIA.addListener(onSystemThemeChange);
+
+function themeSection() {
+  const pref = themePref();
+  const options = [['auto', '跟随系统'], ['light', '浅色'], ['dark', '深色']];
+  return `
+    <section class="section">
+      <div class="section-head"><div><h2>外观</h2><p>深色模式夜里更护眼</p></div></div>
+      <div class="theme-choice">
+        ${options.map(([value, label]) =>
+          `<button data-theme-choice="${value}" class="${pref === value ? 'active' : ''}">${label}</button>`).join('')}
+      </div>
+    </section>`;
+}
+
 const TYPE_LABELS = {
   choice: '听后选择', short: '听后回答', read: '篇章朗读', situational: '情景问答',
   topic: '话题表达', reaction: '情景反应', picture: '听句子选择图片',
@@ -27,7 +85,7 @@ const state = {
   token: localStorage.getItem('sd_token') || '',
   user: null,
   role: APP_ROLE,
-  tab: IS_TEACHER ? 'classes' : 'homework',
+  tab: START_TAB || (IS_TEACHER ? 'classes' : 'homework'),
   homework: [],
   catalog: null,
   report: null,
@@ -170,7 +228,7 @@ async function enterApp() {
     const role = button.dataset.role;
     button.classList.toggle('hidden', role !== 'both' && role !== APP_ROLE);
   });
-  state.tab = IS_TEACHER ? 'classes' : (state.tab || 'homework');
+  state.tab = state.tab || (IS_TEACHER ? 'classes' : 'homework');
   await switchTab(state.tab);
 }
 
@@ -425,6 +483,7 @@ async function renderMe() {
       <div class="section-head"><div><h2>提交记录</h2><p>点击查看完整答卷</p></div></div>
       <div class="history">${history || '<div class="empty">完成第一份作业后，这里会生成学习记录。</div>'}</div>
     </section>
+    ${themeSection()}
     <section class="section">
       <button class="btn danger block" data-action="logout">退出登录</button>
       <p class="small" style="text-align:center;margin-top:10px">声动 · 手机端 ${location.origin}</p>
@@ -608,6 +667,7 @@ function renderTeacherMe() {
         <p class="small" style="line-height:1.9;margin:0">可以创建班级、查看学生名单、整卷布置作业、按题目查看学情。题库编辑、导入与答卷批阅请使用 Windows 教师端。</p>
       </div>
     </section>
+    ${themeSection()}
     <section class="section">
       <button class="btn danger block" data-action="logout">退出登录</button>
       <p class="small" style="text-align:center;margin-top:10px">声动教师 · ${location.origin}</p>
@@ -979,6 +1039,9 @@ function bindEvents() {
   $('#sheetClose').addEventListener('click', closeSheet);
 
   $('#view').addEventListener('click', async (e) => {
+    const themeBtn = e.target.closest('[data-theme-choice]');
+    if (themeBtn) { setTheme(themeBtn.dataset.themeChoice); return; }
+
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const action = el.dataset.action;
@@ -1118,6 +1181,7 @@ function formatDate(value) {
 }
 
 async function boot() {
+  applyTheme();
   $('#serverLabel').textContent = location.origin;
   if (IS_TEACHER) {
     document.title = '声动教师 · 班级作业学情';

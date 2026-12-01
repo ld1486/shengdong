@@ -1,4 +1,4 @@
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
@@ -70,13 +70,14 @@ contentTypeProvider.Mappings[".apk"] = "application/vnd.android.package-archive"
 app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypeProvider });
 
 // 手机端入口：/m 直接打开 PWA（/m 与 /m/ 由路由统一处理）。
-app.MapGet("/m", () => Results.Redirect("/m/index.html"));
+// 重定向必须带上原始查询串，否则 /m/?role=teacher、?tab=me 这类入口会丢参数。
+app.MapGet("/m", (HttpRequest request) => Results.Redirect("/m/index.html" + request.QueryString.Value));
 
 // 安卓安装包下载页：/app 直接打开。
-app.MapGet("/app", () => Results.Redirect("/app/index.html"));
+app.MapGet("/app", (HttpRequest request) => Results.Redirect("/app/index.html" + request.QueryString.Value));
 
 // iPhone 安装说明页：/ios 直接打开。
-app.MapGet("/ios", () => Results.Redirect("/ios/index.html"));
+app.MapGet("/ios", (HttpRequest request) => Results.Redirect("/ios/index.html" + request.QueryString.Value));
 
 // iOS Web Clip 描述文件：按访问地址生成，装完主屏幕出现“声动”图标并全屏打开手机端。
 // 不需要 Mac 或签名，iOS 直接在 Safari 里安装即可。

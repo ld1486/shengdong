@@ -907,8 +907,9 @@ public partial class MainWindow : Window
     private void SetServerState(bool online, string text)
     {
         ServerBadgeText.Text = text;
-        ServerBadge.Background = (Brush)FindResource(online ? "MintSoftBrush" : "RedSoftBrush");
-        ServerBadgeText.Foreground = (Brush)FindResource(online ? "GreenBrush" : "RedBrush");
+        // 动态资源：换肤时状态点与文字一起变色。
+        ServerDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, online ? "GreenBrush" : "RedBrush");
+        ServerBadgeText.SetResourceReference(TextBlock.ForegroundProperty, online ? "GreenBrush" : "RedBrush");
     }
 
     private void SetBusy(bool busy, string? message)

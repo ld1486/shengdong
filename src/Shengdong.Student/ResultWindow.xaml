@@ -1,4 +1,4 @@
-<Window x:Class="Shengdong.Student.ResultWindow"
+﻿<Window x:Class="Shengdong.Student.ResultWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Shengdong.Client.Ui"
@@ -22,8 +22,8 @@
                 <TextBlock x:Name="HeaderSubtitle" Text="" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border Style="{StaticResource Pill}" Background="{StaticResource MintSoftBrush}" Margin="0,0,12,0">
-                    <TextBlock Text="已提交" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource GreenBrush}" />
+                <Border Style="{StaticResource Pill}" Background="{DynamicResource MintSoftBrush}" Margin="0,0,12,0">
+                    <TextBlock Text="已提交" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource GreenBrush}" />
                 </Border>
                 <Button Content="关闭" Style="{StaticResource PrimaryButton}" Width="88" Click="Close_Click" />
             </StackPanel>

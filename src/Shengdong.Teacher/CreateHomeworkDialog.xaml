@@ -79,8 +79,8 @@
                     <ItemsControl x:Name="QuestionList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource SurfaceSoftBrush}"
-                                        BorderBrush="{StaticResource LineBrush}"
+                                <Border Background="{DynamicResource SurfaceSoftBrush}"
+                                        BorderBrush="{DynamicResource LineBrush}"
                                         BorderThickness="1"
                                         CornerRadius="11"
                                         Padding="12"
@@ -98,9 +98,9 @@
                                             <TextBlock Text="{Binding Question.DisplayTitle}" FontSize="14"
                                                        FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
-                                                <Border Style="{StaticResource Pill}" Background="{StaticResource BrandSoftBrush}">
+                                                <Border Style="{StaticResource Pill}" Background="{DynamicResource BrandSoftBrush}">
                                                     <TextBlock Text="{Binding Question.TypeLabel}" FontSize="10"
-                                                               FontWeight="SemiBold" Foreground="{StaticResource BrandDarkBrush}" />
+                                                               FontWeight="SemiBold" Foreground="{DynamicResource BrandDarkBrush}" />
                                                 </Border>
                                                 <TextBlock Text="{Binding Question.Points, StringFormat={}{0:0.#} 分}"
                                                            Style="{StaticResource SmallMutedText}" VerticalAlignment="Center"
@@ -130,9 +130,9 @@
                         <TextBlock Text="已选题目" Style="{StaticResource CardTitle}" />
                         <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
                             <TextBlock x:Name="SelectedCountText" Text="0 题" FontSize="28" FontWeight="Bold"
-                                       Foreground="{StaticResource BrandDarkBrush}" />
+                                       Foreground="{DynamicResource BrandDarkBrush}" />
                             <TextBlock x:Name="SelectedPointsText" Text="/ 0 分" FontSize="13"
-                                       Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Bottom"
                                        Margin="7,0,0,5" />
                         </StackPanel>
                         <TextBlock x:Name="DeadlineHint" Text="" Style="{StaticResource SmallMutedText}"
@@ -152,7 +152,7 @@
                                             <TextBlock Text="{Binding Question.DisplayTitle}" FontSize="12"
                                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Question.Points, StringFormat={}{0:0.#} 分}"
-                                                       FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                                       FontSize="11" Foreground="{DynamicResource MutedBrush}"
                                                        Margin="8,0,0,0" VerticalAlignment="Center" />
                                         </Grid>
                                     </DataTemplate>
@@ -164,7 +164,7 @@
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="2">
-                        <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" FontSize="12"
+                        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource RedBrush}" FontSize="12"
                                    TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed" />
                         <Button x:Name="AssignButton" Content="布置作业" Style="{StaticResource PrimaryButton}"
                                 Height="44" Click="Assign_Click" />
@@ -179,7 +179,7 @@
                 Grid.RowSpan="4" Panel.ZIndex="20">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <ProgressBar IsIndeterminate="True" Width="220" Height="4"
-                             Foreground="{StaticResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}" />
+                             Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}" />
                 <TextBlock x:Name="BusyText" Text="正在加载题库..." Style="{StaticResource MutedText}"
                            HorizontalAlignment="Center" Margin="0,12,0,0" />
             </StackPanel>

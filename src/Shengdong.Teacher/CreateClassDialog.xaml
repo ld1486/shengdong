@@ -19,8 +19,8 @@
 
         <StackPanel>
             <StackPanel Orientation="Horizontal">
-                <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource BrandSoftBrush}">
-                    <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{StaticResource BrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource BrandSoftBrush}">
+                    <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{DynamicResource BrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="创建班级" Style="{StaticResource SectionTitle}" FontSize="20" />
@@ -34,7 +34,7 @@
             <TextBox x:Name="NameBox" Style="{StaticResource InputBox}" MaxLength="40" />
             <TextBlock Text="例如：初二（1）班、九年级英语提高班"
                        Style="{StaticResource SmallMutedText}" Margin="0,7,0,0" />
-            <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" FontSize="12"
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource RedBrush}" FontSize="12"
                        TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
         </StackPanel>
 

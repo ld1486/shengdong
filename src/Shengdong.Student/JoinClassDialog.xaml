@@ -18,8 +18,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Orientation="Horizontal">
-            <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource MintSoftBrush}">
-                <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{StaticResource GreenBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource MintSoftBrush}">
+                <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{DynamicResource GreenBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="加入班级" Style="{StaticResource SectionTitle}" FontSize="20" />
@@ -34,7 +34,7 @@
                      FontSize="17" FontWeight="SemiBold" />
             <TextBlock Text="邀请码通常由 6 位字母和数字组成，例如 SA2XSH。"
                        Style="{StaticResource SmallMutedText}" Margin="0,7,0,0" />
-            <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" FontSize="12"
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource RedBrush}" FontSize="12"
                        TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
         </StackPanel>
 

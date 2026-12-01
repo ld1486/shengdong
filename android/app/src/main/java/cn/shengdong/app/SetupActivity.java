@@ -36,7 +36,7 @@ public class SetupActivity extends Activity {
 
     private ViewGroup buildUi() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackgroundColor(Ui.bg(this));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -67,7 +67,10 @@ public class SetupActivity extends Activity {
     private ViewGroup buildHeader() {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setBackground(Ui.gradient(Ui.BRAND, Ui.BRAND_DARK, 0, this));
+        int brand = getColor(R.color.brand);
+        // 深色下用纯色，避免亮紫到深底的突兀渐变。
+        header.setBackground(Ui.gradient(brand,
+                Ui.isNight(this) ? brand : Ui.brandDark(this), 0, this));
         header.setPadding(Ui.dp(this, 26), Ui.dp(this, 40), Ui.dp(this, 26), Ui.dp(this, 58));
 
         ImageView icon = new ImageView(this);
@@ -100,14 +103,14 @@ public class SetupActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText(R.string.setup_title);
-        title.setTextColor(Ui.INK);
+        title.setTextColor(Ui.ink(this));
         title.setTextSize(17);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         card.addView(title);
 
         TextView label = new TextView(this);
         label.setText(R.string.setup_label);
-        label.setTextColor(Ui.MUTED);
+        label.setTextColor(Ui.muted(this));
         label.setTextSize(13);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -119,8 +122,8 @@ public class SetupActivity extends Activity {
         input.setHint(R.string.setup_hint);
         input.setHintTextColor(0xFFB7BDCB);
         input.setTextSize(16);
-        input.setTextColor(Ui.INK);
-        input.setBackground(Ui.stroked(Ui.SURFACE, Ui.LINE, 12, this));
+        input.setTextColor(Ui.ink(this));
+        input.setBackground(Ui.stroked(Ui.surface(this), Ui.line(this), 12, this));
         input.setPadding(Ui.dp(this, 14), Ui.dp(this, 13), Ui.dp(this, 14), Ui.dp(this, 13));
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -138,7 +141,7 @@ public class SetupActivity extends Activity {
 
         TextView tip = new TextView(this);
         tip.setText(R.string.setup_tip);
-        tip.setTextColor(Ui.MUTED);
+        tip.setTextColor(Ui.muted(this));
         tip.setTextSize(12);
         tip.setLineSpacing(Ui.dp(this, 3), 1f);
         LinearLayout.LayoutParams tipParams = new LinearLayout.LayoutParams(
@@ -164,11 +167,11 @@ public class SetupActivity extends Activity {
     private ViewGroup buildSteps() {
         LinearLayout card = Ui.card(this, 20);
         card.setElevation(0);
-        card.setBackground(Ui.stroked(Ui.SURFACE, Ui.LINE, 18, this));
+        card.setBackground(Ui.stroked(Ui.surface(this), Ui.line(this), 18, this));
 
         TextView steps = new TextView(this);
         steps.setText(R.string.setup_steps);
-        steps.setTextColor(Ui.MUTED);
+        steps.setTextColor(Ui.muted(this));
         steps.setTextSize(13);
         steps.setLineSpacing(Ui.dp(this, 5), 1f);
         card.addView(steps);

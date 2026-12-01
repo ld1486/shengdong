@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using Shengdong.Client.Security;
 
@@ -97,7 +97,8 @@ public static class LocalStore
             ServerUrl = settings.ServerUrl,
             TeacherToken = EncryptToken(settings.TeacherToken),
             StudentToken = EncryptToken(settings.StudentToken),
-            SpeechRate = Math.Clamp(settings.SpeechRate, -4, 4)
+            SpeechRate = Math.Clamp(settings.SpeechRate, -4, 4),
+            Theme = settings.Theme
         };
 
         var json = JsonSerializer.Serialize(snapshot, Options);

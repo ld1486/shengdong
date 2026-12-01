@@ -1,4 +1,4 @@
-<Window x:Class="Shengdong.Teacher.ClassStudentsWindow"
+﻿<Window x:Class="Shengdong.Teacher.ClassStudentsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Style="{StaticResource DialogWindow}"
@@ -21,9 +21,9 @@
                 <TextBlock x:Name="TitleText" Text="班级学生" Style="{StaticResource SectionTitle}" />
                 <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
                     <TextBlock x:Name="SubtitleText" Text="" Style="{StaticResource MutedText}" />
-                    <Border Style="{StaticResource Pill}" Background="{StaticResource BrandSoftBrush}" Margin="12,0,0,0">
+                    <Border Style="{StaticResource Pill}" Background="{DynamicResource BrandSoftBrush}" Margin="12,0,0,0">
                         <TextBlock x:Name="CodeText" Text="" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{StaticResource BrandDarkBrush}" />
+                                   Foreground="{DynamicResource BrandDarkBrush}" />
                     </Border>
                 </StackPanel>
             </StackPanel>

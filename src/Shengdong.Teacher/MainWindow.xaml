@@ -130,7 +130,7 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Column="1" Background="{StaticResource BgBrush}">
+        <Grid Grid.Column="1" Background="{DynamicResource BgBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -144,15 +144,15 @@
                                    Style="{StaticResource MutedText}" Margin="0,3,0,0" FontSize="12" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Border x:Name="ServerBadge" Style="{StaticResource Pill}" Background="{DynamicResource Brush.SuccessSoft}"
-                                Margin="0,0,10,0">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" Margin="0,0,6,0"
-                                         VerticalAlignment="Center" />
-                                <TextBlock x:Name="ServerBadgeText" Text="服务器已连接" FontSize="11"
-                                           Foreground="{DynamicResource Brush.Success}" />
-                            </StackPanel>
-                        </Border>
+                        <StackPanel x:Name="ServerBadge" Orientation="Horizontal" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <!-- 不要胶囊底色，只留一个状态点和文字 -->
+                            <Ellipse x:Name="ServerDot" Width="6" Height="6"
+                                     Fill="{DynamicResource Brush.Success}" Margin="0,0,6,0"
+                                     VerticalAlignment="Center" />
+                            <TextBlock x:Name="ServerBadgeText" Text="服务器已连接" FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Brush.Success}" />
+                        </StackPanel>
                         <Button Style="{StaticResource SmallButton}" Click="Refresh_Click" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
                                 <materialDesign:PackIcon Kind="Refresh" Width="14" Height="14" Margin="0,0,6,0"
@@ -189,9 +189,9 @@
                                             <TextBlock x:Name="StatClasses" Text="0" FontSize="31" FontWeight="Bold"
                                                        Margin="0,7,0,0" />
                                         </StackPanel>
-                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource BrandSoftBrush}"
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource BrandSoftBrush}"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{StaticResource BrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Foreground="{DynamicResource BrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -202,9 +202,9 @@
                                             <TextBlock x:Name="StatStudents" Text="0" FontSize="31" FontWeight="Bold"
                                                        Margin="0,7,0,0" />
                                         </StackPanel>
-                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource MintSoftBrush}"
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource MintSoftBrush}"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <materialDesign:PackIcon Kind="AccountOutline" Width="17" Height="17" Foreground="{StaticResource GreenBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <materialDesign:PackIcon Kind="AccountOutline" Width="17" Height="17" Foreground="{DynamicResource GreenBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -215,9 +215,9 @@
                                             <TextBlock x:Name="StatHomework" Text="0" FontSize="31" FontWeight="Bold"
                                                        Margin="0,7,0,0" />
                                         </StackPanel>
-                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource OrangeSoftBrush}"
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource OrangeSoftBrush}"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <materialDesign:PackIcon Kind="ClipboardTextOutline" Width="17" Height="17" Foreground="{StaticResource OrangeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <materialDesign:PackIcon Kind="ClipboardTextOutline" Width="17" Height="17" Foreground="{DynamicResource OrangeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -228,9 +228,9 @@
                                             <TextBlock x:Name="StatSubmissions" Text="0" FontSize="31" FontWeight="Bold"
                                                        Margin="0,7,0,0" />
                                         </StackPanel>
-                                        <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource LavSoftBrush}"
+                                        <Border Width="38" Height="38" CornerRadius="12" Background="{DynamicResource LavSoftBrush}"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <materialDesign:PackIcon Kind="ChartLine" Width="17" Height="17" Foreground="{StaticResource LavBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <materialDesign:PackIcon Kind="ChartLine" Width="17" Height="17" Foreground="{DynamicResource LavBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -255,8 +255,8 @@
                                         <ItemsControl x:Name="RecentHomeworkList" Margin="0,14,0,0">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="{StaticResource SurfaceSoftBrush}"
-                                                            BorderBrush="{StaticResource LineBrush}"
+                                                    <Border Background="{DynamicResource SurfaceSoftBrush}"
+                                                            BorderBrush="{DynamicResource LineBrush}"
                                                             BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,9">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -274,10 +274,10 @@
                                                                 </StackPanel>
                                                             </StackPanel>
                                                             <Border Grid.Column="1" Style="{StaticResource Pill}"
-                                                                    Background="{StaticResource BrandSoftBrush}" VerticalAlignment="Center">
+                                                                    Background="{DynamicResource BrandSoftBrush}" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding SubmissionText, StringFormat=提交 {0}}"
                                                                            FontSize="11" FontWeight="SemiBold"
-                                                                           Foreground="{StaticResource BrandDarkBrush}" />
+                                                                           Foreground="{DynamicResource BrandDarkBrush}" />
                                                             </Border>
                                                         </Grid>
                                                     </Border>
@@ -315,7 +315,7 @@
                                                                        Style="{StaticResource SmallMutedText}" Margin="0,4,0,0" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding StudentCount, StringFormat={}{0} 人}"
-                                                                   FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                                                   FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                                                    VerticalAlignment="Center" />
                                                     </Grid>
                                                 </DataTemplate>
@@ -377,10 +377,10 @@
                                                 <Grid>
                                                     <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold"
                                                                TextTrimming="CharacterEllipsis" Margin="0,0,90,0" />
-                                                    <Border Style="{StaticResource Pill}" Background="{StaticResource BrandSoftBrush}"
+                                                    <Border Style="{StaticResource Pill}" Background="{DynamicResource BrandSoftBrush}"
                                                             HorizontalAlignment="Right">
                                                         <TextBlock Text="{Binding JoinCode}" FontSize="11" FontWeight="Bold"
-                                                                   Foreground="{StaticResource BrandDarkBrush}" />
+                                                                   Foreground="{DynamicResource BrandDarkBrush}" />
                                                     </Border>
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
@@ -444,10 +444,10 @@
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
                                                                    TextTrimming="CharacterEllipsis" />
-                                                        <Border Style="{StaticResource Pill}" Background="{StaticResource MintSoftBrush}"
+                                                        <Border Style="{StaticResource Pill}" Background="{DynamicResource MintSoftBrush}"
                                                                 Margin="10,0,0,0">
                                                             <TextBlock Text="{Binding StatusLabel}" FontSize="11"
-                                                                       FontWeight="SemiBold" Foreground="{StaticResource GreenBrush}" />
+                                                                       FontWeight="SemiBold" Foreground="{DynamicResource GreenBrush}" />
                                                         </Border>
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding ClassName}" Style="{StaticResource MutedText}"
@@ -569,21 +569,21 @@
                                                                      Maximum="100" Value="{Binding Percent, Mode=OneWay}"
                                                                      Height="9" VerticalAlignment="Center" Margin="0,0,10,0" />
                                                         <TextBlock Grid.Column="2" Text="{Binding Count, StringFormat={}{0} 人}"
-                                                                   FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                                                   FontSize="12" Foreground="{DynamicResource MutedBrush}"
                                                                    HorizontalAlignment="Right" VerticalAlignment="Center" />
                                                     </Grid>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <Border Background="{StaticResource OrangeSoftBrush}" CornerRadius="12"
+                                        <Border Background="{DynamicResource OrangeSoftBrush}" CornerRadius="12"
                                                 Padding="14" Margin="0,8,0,0">
                                             <StackPanel>
                                                 <TextBlock Text="讲评建议" FontSize="12" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource OrangeBrush}" />
+                                                           Foreground="{DynamicResource OrangeBrush}" />
                                                 <TextBlock x:Name="AnalysisTip" Text="选择一份已提交的作业查看建议。"
                                                            FontSize="12" TextWrapping="Wrap" LineHeight="19"
-                                                           Foreground="{StaticResource OrangeBrush}" Margin="0,6,0,0" />
+                                                           Foreground="{DynamicResource OrangeBrush}" Margin="0,6,0,0" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
@@ -653,13 +653,13 @@
                         Panel.ZIndex="20">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <ProgressBar IsIndeterminate="True" Width="220" Height="4"
-                                     Foreground="{StaticResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}" />
+                                     Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}" />
                         <TextBlock x:Name="BusyText" Text="正在加载..." Style="{StaticResource MutedText}"
                                    HorizontalAlignment="Center" Margin="0,12,0,0" />
                     </StackPanel>
                 </Border>
 
-                <Border x:Name="Toast" Background="{StaticResource NavyBrush}" CornerRadius="10"
+                <Border x:Name="Toast" Background="{DynamicResource NavyBrush}" CornerRadius="10"
                         Padding="16,10" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                         Margin="0,0,0,24" Visibility="Collapsed" Panel.ZIndex="30">
                     <TextBlock x:Name="ToastText" Foreground="White" FontSize="12" />
