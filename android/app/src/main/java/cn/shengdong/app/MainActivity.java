@@ -308,7 +308,9 @@ public class MainActivity extends Activity {
         errorView.setVisibility(View.GONE);
         progress.setProgress(0);
         progress.setVisibility(View.VISIBLE);
-        webView.loadUrl(base + Flavor.WEB_PATH);
+        // WebView 的 prefers-color-scheme 不一定跟随系统，这里把当前明暗直接带进 URL。
+        String night = (Flavor.WEB_PATH.contains("?") ? "&" : "?") + "night=" + (Ui.isNight(this) ? "1" : "0");
+        webView.loadUrl(base + Flavor.WEB_PATH + night);
     }
 
     private void showError(String message) {
@@ -535,6 +537,18 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String serverUrl() {
             return serverUrl;
+        }
+
+        /** 网页切换深色/浅色时，把系统状态栏与导航栏一起改过来。 */
+        @JavascriptInterface
+        public void applyTheme(final boolean dark) {
+            runOnUiThread(() -> {
+                // 浅色用固定的品牌深蓝，不能取 R.color.brand_dark（夜间资源里它是 #0F1117）。
+                getWindow().setStatusBarColor(dark ? 0xFF0F1117 : 0xFF3546CE);
+                getWindow().setNavigationBarColor(dark ? 0xFF171B24 : getColor(R.color.surface));
+                int flags = dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                getWindow().getDecorView().setSystemUiVisibility(flags);
+            });
         }
 
         @JavascriptInterface

@@ -9,7 +9,11 @@
     (function () {
       try {
         var pref = localStorage.getItem('sd_theme');
-        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var night = new URLSearchParams(location.search).get('night');
+        var dark;
+        if (pref === 'dark' || pref === 'light') dark = pref === 'dark';
+        else if (night === '1' || night === '0') dark = night === '1';
+        else dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', dark ? '#0f1117' : '#4a61ee');
@@ -23,7 +27,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-256.png">
   <link rel="icon" href="icons/icon-256.png">
-  <link rel="stylesheet" href="app.css?v=5">
+  <link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
   <div id="loginScreen" class="login-screen">
@@ -97,6 +101,6 @@
   </section>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

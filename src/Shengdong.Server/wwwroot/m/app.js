@@ -31,8 +31,13 @@ function themePref() {
   return saved === 'light' || saved === 'dark' ? saved : 'auto';
 }
 
+const URL_NIGHT = new URLSearchParams(location.search).get('night');
+
 function resolvedTheme(pref = themePref()) {
-  return pref === 'auto' ? (THEME_MEDIA.matches ? 'dark' : 'light') : pref;
+  if (pref !== 'auto') return pref;
+  // 安卓外壳会把系统明暗通过 ?night= 带进来，优先级高于 matchMedia。
+  if (URL_NIGHT === '1' || URL_NIGHT === '0') return URL_NIGHT === '1' ? 'dark' : 'light';
+  return THEME_MEDIA.matches ? 'dark' : 'light';
 }
 
 function applyTheme(pref = themePref()) {
@@ -43,6 +48,12 @@ function applyTheme(pref = themePref()) {
   $$('[data-theme-choice]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.themeChoice === pref);
   });
+
+  // 安卓外壳：让状态栏 / 导航栏跟着网页一起明暗。
+  const bridge = typeof nativeBridge === 'function' ? nativeBridge() : null;
+  if (bridge && typeof bridge.applyTheme === 'function') {
+    try { bridge.applyTheme(theme === 'dark'); } catch (e) { }
+  }
 }
 
 function setTheme(pref) {
