@@ -47,7 +47,7 @@ public static class PaperPackages
                 }
 
                 // 图片等素材跟着试卷一起打包，客户端解压后离线可用。
-                foreach (var (name, bytes) in ReadAssets(paper.Id))
+                foreach (var (name, bytes) in ReadAssets(paper))
                 {
                     var asset = zip.CreateEntry("assets/" + name, CompressionLevel.Optimal);
                     using var output = asset.Open();
@@ -81,21 +81,24 @@ public static class PaperPackages
         All = list;
     }
 
-    private static IEnumerable<(string Name, byte[] Bytes)> ReadAssets(string paperId)
+    /// <summary>把试卷引用到的 assets/xxx.png 从嵌入资源里取出（多套卷可以共用同一批图片）。</summary>
+    private static IEnumerable<(string Name, byte[] Bytes)> ReadAssets(PaperSeed paper)
     {
-        var assembly = typeof(PaperPackages).Assembly;
-        // 资源名会把目录里的连字符换成下划线：Data.paper-assets.cc-01 → Data.paper_assets.cc_01
-        var marker = $".Data.paper_assets.{paperId.Replace('-', '_')}.";
-        foreach (var resource in assembly.GetManifestResourceNames())
-        {
-            var index = resource.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-            if (index < 0)
-            {
-                continue;
-            }
+        var needed = paper.Sections
+            .SelectMany(section => section.Questions)
+            .Select(question => question.ImageUrl)
+            .Where(url => !string.IsNullOrWhiteSpace(url) && url.StartsWith("assets/", StringComparison.OrdinalIgnoreCase))
+            .Select(url => url!["assets/".Length..])
+            .Distinct(StringComparer.OrdinalIgnoreCase);
 
-            var name = resource[(index + marker.Length)..];
-            if (!name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+        var assembly = typeof(PaperPackages).Assembly;
+        var resources = assembly.GetManifestResourceNames();
+
+        foreach (var name in needed)
+        {
+            var resource = resources.FirstOrDefault(item =>
+                item.EndsWith("." + name, StringComparison.OrdinalIgnoreCase));
+            if (resource == null)
             {
                 continue;
             }

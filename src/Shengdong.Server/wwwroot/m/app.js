@@ -136,6 +136,145 @@ function toast(message, timeout = 2200) {
   toast.timer = setTimeout(() => el.classList.add('hidden'), timeout);
 }
 
+/* ---------------- 试卷包：下载 / 校验 / 解压 ---------------- */
+
+async function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('读取试卷素材失败。'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function sha256Hex(buffer) {
+  if (!(window.crypto && crypto.subtle)) return '';
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// 极简 zip 读取：只处理本地试卷包（store / deflate，无加密）。
+async function unzip(buffer) {
+  const view = new DataView(buffer);
+  let eocd = -1;
+  for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('试卷包格式异常。');
+
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const files = new Map();
+
+  for (let i = 0; i < count; i++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    const method = view.getUint16(offset + 10, true);
+    const compressedSize = view.getUint32(offset + 20, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buffer, offset + 46, nameLength));
+    offset += 46 + nameLength + extraLength + commentLength;
+
+    if (name.endsWith('/')) continue;
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const start = localOffset + 30 + localNameLength + localExtraLength;
+    const data = new Uint8Array(buffer, start, compressedSize);
+
+    if (method === 0) {
+      files.set(name, new Blob([data]));
+    } else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('当前浏览器不支持解压试卷，请更新 Android System WebView。');
+      }
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      files.set(name, new Blob([await new Response(stream).arrayBuffer()]));
+    }
+  }
+
+  return files;
+}
+
+async function ensurePaper(paperId, expectedSha) {
+  const cacheKey = `sd_paper_${paperId}`;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+    if (cached && cached.paper && (!expectedSha || cached.sha === expectedSha)) {
+      return cached.paper;
+    }
+  } catch { }
+
+  toast('正在下载试卷…', 4000);
+  const response = await fetch(`/api/papers/${encodeURIComponent(paperId)}/package`, {
+    headers: state.token ? { Authorization: 'Bearer ' + state.token } : {}
+  });
+  if (!response.ok) throw new Error('试卷下载失败，请重试。');
+
+  const buffer = await response.arrayBuffer();
+  if (expectedSha) {
+    const actual = await sha256Hex(buffer);
+    if (actual && actual !== expectedSha) throw new Error('试卷校验失败，请重试。');
+  }
+
+  const files = await unzip(buffer);
+  const paperBlob = files.get('paper.json');
+  if (!paperBlob) throw new Error('试卷包缺少 paper.json。');
+
+  const paper = JSON.parse(await paperBlob.text());
+  const assets = {};
+  for (const [name, blob] of files) {
+    if (name.startsWith('assets/')) assets[name] = await blobToDataUrl(blob);
+  }
+  for (const section of paper.sections || []) {
+    for (const question of section.questions || []) {
+      if (question.imageUrl && assets[question.imageUrl]) question.imageUrl = assets[question.imageUrl];
+    }
+  }
+
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify({ sha: expectedSha || '', paper }));
+  } catch {
+    // 本地空间不足时只用内存里的这一份。
+  }
+  return paper;
+}
+
+function flattenPaper(paper, questionIds) {
+  const wanted = new Set(questionIds || []);
+  const list = [];
+  for (const section of paper.sections || []) {
+    for (const q of section.questions || []) {
+      if (wanted.size && !wanted.has(q.id)) continue;
+      list.push({
+        id: q.id,
+        type: q.type,
+        points: q.points,
+        script: q.script,
+        question: q.question,
+        questionZh: q.questionZh,
+        options: q.options || [],
+        passage: q.passage,
+        topic: q.topic,
+        topicZh: q.topicZh,
+        prompts: q.prompts || [],
+        scenarioEn: q.scenarioEn,
+        scenarioZh: q.scenarioZh,
+        imageUrl: q.imageUrl,
+        tips: q.tips,
+        title: q.title,
+        prepSeconds: q.prepSeconds || 0,
+        answerSeconds: q.answerSeconds || 0,
+        sectionId: section.id,
+        sectionTitle: section.title,
+        sectionInstruction: section.instruction
+      });
+    }
+  }
+  return list;
+}
+
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (state.token) headers.Authorization = 'Bearer ' + state.token;
@@ -334,10 +473,17 @@ async function openHomework(id) {
     showResult(detail.mySubmission);
     return;
   }
+  if (!detail.paperId) throw new Error('这份作业没有关联试卷，请联系老师重新布置。');
+
+  // 接口只给试卷编号与题号，题目和图片都要先下载、解压到本机。
+  const paper = await ensurePaper(detail.paperId, detail.packageSha256);
+  const questions = flattenPaper(paper, detail.questionIds);
+  if (!questions.length) throw new Error('试卷包里没有这份作业的题目。');
+
   openAnswer({
     title: detail.homework.title,
-    subtitle: `${detail.homework.className} · 截止 ${formatDate(detail.homework.dueAt)}`,
-    questions: detail.questions,
+    subtitle: `${detail.homework.className} · ${questions.length} 题 · ${detail.homework.totalPoints} 分`,
+    questions,
     key: `homework-${id}`,
     onSubmit: (answers) => api(`/homework/${id}/submit`, { method: 'POST', body: { answers } })
   });
@@ -771,7 +917,6 @@ function renderQuestion() {
     ${q.imageUrl ? `
       <div class="image-wrap">
         <img src="${esc(q.imageUrl)}" alt="题目图片">
-        ${q.type === 'picture' ? '<div class="badges"><span>A</span><span>B</span><span>C</span><span>D</span></div>' : ''}
       </div>` : ''}
     ${hasAudio ? `
       <div class="player">
@@ -796,10 +941,9 @@ function renderQuestion() {
           </button>`).join('')}
       </div>` : `
       <div class="transcript-wrap">
-        <textarea id="transcriptInput" placeholder="说出你的答案，也可以直接输入英文。">${esc(ans.transcript || '')}</textarea>
+        <textarea id="transcriptInput" readonly placeholder="点“语音输入”作答，识别结果不可修改。">${esc(ans.transcript || '')}</textarea>
         <div class="transcript-tools">
           <button class="btn ghost" data-action="speech">语音输入</button>
-          <button class="btn ghost" data-action="clear">清空</button>
         </div>
         <div class="status-line" id="answerStatus">${answerStatus(ans)}</div>
       </div>`}
@@ -815,7 +959,7 @@ function renderQuestion() {
 
 function answerStatus(ans) {
   const text = (ans.transcript || '').trim();
-  if (!text) return '还没有作答内容。录音功能受浏览器限制，可先用语音输入或直接输入。';
+  if (!text) return '还没有作答内容，点“语音输入”开始作答。';
   const words = (text.match(/[A-Za-z][A-Za-z']*/g) || []).length;
   return `已输入 ${words} 个单词，约 ${Math.round(words / 110 * 60)} 秒。`;
 }

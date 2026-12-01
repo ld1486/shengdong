@@ -6,168 +6,435 @@
     "theme": "新题型",
     "level": "进阶",
     "levelKey": "advanced",
-    "duration": 25,
+    "duration": 20,
     "totalScore": 30,
     "description": "覆盖情景反应、图片选择、对话理解、短文理解、模仿朗读、篇章朗读和看图说话七种题型，适合考前完整演练。",
-    "tags": ["新题型", "综合模拟", "中考"],
+    "tags": [
+      "新题型",
+      "综合模拟",
+      "中考"
+    ],
     "sections": [
       {
-        "id": "p4-reaction",
+        "id": "mock-04-s1",
         "type": "reaction",
         "title": "情景反应",
         "shortTitle": "情景反应",
-        "instruction": "听句子，从 A、B、C 三个选项中选出最恰当的应答。每个句子播放两遍。",
+        "instruction": "根据所听到的句子，选择最佳应答。每个句子读三遍。各小题将给出3秒钟的准备时间和3秒钟的作答时间。",
         "questions": [
           {
-            "id": "p4-r1",
+            "id": "mock-04-s1-1",
             "type": "reaction",
-            "points": 2,
+            "points": 1,
             "script": "Would you like a cup of tea?",
             "question": "选择最恰当的应答。",
             "questionZh": "你想来杯茶吗？",
-            "options": ["Yes, please.", "You're welcome.", "It's a nice day."],
+            "options": [
+              "Yes, please.",
+              "You're welcome.",
+              "It's a nice day."
+            ],
             "answer": 0,
-            "explanation": "Would you like...? 的肯定回答常用 Yes, please."
+            "explanation": "Would you like...? 的肯定回答常用 Yes, please.",
+            "prepSeconds": 3,
+            "answerSeconds": 3
           },
           {
-            "id": "p4-r2",
+            "id": "mock-04-s1-2",
             "type": "reaction",
-            "points": 2,
+            "points": 1,
             "script": "How do you go to school every day?",
             "question": "选择最恰当的应答。",
             "questionZh": "你每天怎么去上学？",
-            "options": ["By bus.", "At seven.", "In the classroom."],
+            "options": [
+              "By bus.",
+              "At seven.",
+              "In the classroom."
+            ],
             "answer": 0,
-            "explanation": "How 询问方式，回答用 by bus 表示交通方式。"
+            "explanation": "How 询问方式，回答用 by bus 表示交通方式。",
+            "prepSeconds": 3,
+            "answerSeconds": 3
           },
           {
-            "id": "p4-r3",
+            "id": "mock-04-s1-3",
             "type": "reaction",
-            "points": 2,
+            "points": 1,
             "script": "I'm sorry I'm late, Mr. Li.",
             "question": "选择最恰当的应答。",
             "questionZh": "对不起李老师，我迟到了。",
-            "options": ["That's all right.", "Thank you.", "See you."],
+            "options": [
+              "That's all right.",
+              "Thank you.",
+              "See you."
+            ],
             "answer": 0,
-            "explanation": "对方道歉时，常用 That's all right. 表示没关系。"
+            "explanation": "对方道歉时，常用 That's all right. 表示没关系。",
+            "prepSeconds": 3,
+            "answerSeconds": 3
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "mock-04-s1-4"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "mock-04-s1-5"
           }
         ]
       },
       {
-        "id": "p4-picture",
+        "id": "mock-04-s2",
         "type": "picture",
         "title": "听句子选择图片",
-        "shortTitle": "图片选择",
-        "instruction": "听句子，从 A、B、C、D 四幅图片中选出与句子内容相符的一项。句子播放两遍。",
+        "shortTitle": "选择图片",
+        "instruction": "听下面5个句子，根据句子内容选择相应的图片。每个句子读三遍。各小题将给出3秒钟的准备时间和3秒钟的作答时间。",
         "questions": [
           {
-            "id": "p4-p1",
+            "id": "mock-04-s2-1",
             "type": "picture",
-            "points": 3,
-            "script": "The girl is reading a book in the library.",
+            "points": 1,
+            "script": "My mother is a cook. She can make delicious food.",
             "question": "听句子，选择与内容相符的图片。",
-            "questionZh": "女孩正在图书馆里看书。",
-            "imageUrl": "/media/picture-choice.png",
-            "options": ["骑车", "在图书馆看书", "一家人吃饭", "打篮球"],
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "mock-04-s2-2",
+            "type": "picture",
+            "points": 1,
+            "script": "I often use my mobile phone to listen to music.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
             "answer": 1,
-            "explanation": "句子关键词是 reading a book 和 library，对应图片 B。"
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "mock-04-s2-3",
+            "type": "picture",
+            "points": 1,
+            "script": "The girl is shouting loudly in the classroom.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 2,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "mock-04-s2-4",
+            "type": "picture",
+            "points": 1,
+            "script": "She is sweeping the floor with a broom.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 3,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "mock-04-s2-5",
+            "type": "picture",
+            "points": 1,
+            "script": "Lily likes dancing. She dances very well.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 4,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
           }
         ]
       },
       {
-        "id": "p4-dialogue",
+        "id": "mock-04-s3",
         "type": "dialogue",
         "title": "对话理解",
         "shortTitle": "对话理解",
-        "instruction": "听一段对话，回答后面的两个问题。对话播放两遍。",
+        "instruction": "听对话，根据你所听到的内容，选择正确答案。听每段对话前，你有10秒钟的阅读题目时间，听完每段对话后，你有10秒钟的答题时间。每段对话读三遍。",
         "questions": [
           {
-            "id": "p4-d1",
+            "id": "mock-04-s3-1",
             "type": "dialogue",
-            "points": 3,
-            "script": "M: Hi, Lily. Are you free this Saturday?\nW: Yes. What's up?\nM: There is a science show in the city museum. Would you like to go with me?\nW: Sure. How much is the ticket?\nM: It's free for students.\nW: Great. When shall we meet?\nM: Let's meet at the museum gate at 9:30.",
-            "question": "What are they going to do on Saturday?",
-            "questionZh": "他们周六打算做什么？",
-            "options": ["See a science show.", "Visit a friend.", "Go shopping."],
-            "answer": 0,
-            "explanation": "男士邀请女士去城市博物馆看科学展。"
+            "points": 1,
+            "script": "W: Who do you admire most in history, Tom?\nM: I admire Marie Curie most.\nW: Why do you admire her?\nM: Because she won the Nobel Prize twice. She never gave up her dream.",
+            "question": "Who does the man admire the most in history?",
+            "questionZh": "男士最钦佩历史上哪位人物？",
+            "options": [
+              "Thomas Edison.",
+              "Neil Armstrong.",
+              "Marie Curie."
+            ],
+            "answer": 2,
+            "prepSeconds": 10,
+            "answerSeconds": 10
           },
           {
-            "id": "p4-d2",
+            "id": "mock-04-s3-2",
             "type": "dialogue",
-            "points": 3,
-            "script": "M: Hi, Lily. Are you free this Saturday?\nW: Yes. What's up?\nM: There is a science show in the city museum. Would you like to go with me?\nW: Sure. How much is the ticket?\nM: It's free for students.\nW: Great. When shall we meet?\nM: Let's meet at the museum gate at 9:30.",
-            "question": "When will they meet?",
-            "questionZh": "他们什么时候见面？",
-            "options": ["At 9:00.", "At 9:30.", "At 10:00."],
+            "points": 1,
+            "script": "W: Who do you admire most in history, Tom?\nM: I admire Marie Curie most.\nW: Why do you admire her?\nM: Because she won the Nobel Prize twice. She never gave up her dream.",
+            "question": "Why does the man admire Marie Curie?",
+            "questionZh": "男士为什么钦佩居里夫人？",
+            "options": [
+              "Because she won the Nobel Prize twice.",
+              "Because she created over 1,000 inventions.",
+              "Because she travelled around the world."
+            ],
+            "answer": 0,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "mock-04-s3-3",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "What did Mike do on New Year's Eve?",
+            "questionZh": "迈克除夕夜做了什么？",
+            "options": [
+              "He watched TV.",
+              "He made dinner.",
+              "He visited friends and relatives."
+            ],
+            "answer": 2,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "mock-04-s3-4",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "How many foreign languages can Mike speak?",
+            "questionZh": "迈克会说几门外语？",
+            "options": [
+              "One.",
+              "Two.",
+              "Three."
+            ],
             "answer": 1,
-            "explanation": "对话最后约定 9:30 在博物馆门口见面。"
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "mock-04-s3-5",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "Which languages can Mike speak?",
+            "questionZh": "迈克会说哪两门语言？",
+            "options": [
+              "English and French.",
+              "English and German.",
+              "French and German."
+            ],
+            "answer": 0,
+            "prepSeconds": 10,
+            "answerSeconds": 10
           }
         ]
       },
       {
-        "id": "p4-passage",
+        "id": "mock-04-s4",
         "type": "passage",
         "title": "短文理解",
         "shortTitle": "短文理解",
-        "instruction": "听一段短文，回答后面的两个问题。短文播放两遍。",
+        "instruction": "听短文，根据短文内容，选择最佳答案。听短文前，你有15秒钟的阅读题目时间，听完后，你有15秒钟的答题时间。短文读三遍。",
         "questions": [
           {
-            "id": "p4-pa1",
+            "id": "mock-04-s4-1",
             "type": "passage",
-            "points": 3,
-            "script": "Hello, everyone. I'm Tom. I'm a middle school student. Every morning I ride my bike to school. It takes me about fifteen minutes. My favorite subject is science because I like doing experiments. After school, I usually play basketball with my friends for an hour. I think it's a good way to relax.",
-            "question": "How does Tom go to school?",
-            "questionZh": "Tom 怎么去上学？",
-            "options": ["By bus.", "By bike.", "On foot."],
-            "answer": 1,
-            "explanation": "短文提到 Every morning I ride my bike to school."
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "When is Jane's birthday party?",
+            "questionZh": "简的生日派对在什么时候？",
+            "options": [
+              "On 7th June.",
+              "On 11th June.",
+              "On 17th June."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
           },
           {
-            "id": "p4-pa2",
+            "id": "mock-04-s4-2",
             "type": "passage",
-            "points": 3,
-            "script": "Hello, everyone. I'm Tom. I'm a middle school student. Every morning I ride my bike to school. It takes me about fifteen minutes. My favorite subject is science because I like doing experiments. After school, I usually play basketball with my friends for an hour. I think it's a good way to relax.",
-            "question": "Why does Tom like science?",
-            "questionZh": "Tom 为什么喜欢科学？",
-            "options": ["Because it's easy.", "Because he likes experiments.", "Because the teacher is kind."],
-            "answer": 1,
-            "explanation": "短文说明喜欢科学是因为喜欢做实验。"
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Who will decorate the garden?",
+            "questionZh": "谁负责布置花园？",
+            "options": [
+              "Sara.",
+              "Jane.",
+              "David."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "mock-04-s4-3",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Where can Sara stay if she comes to the party?",
+            "questionZh": "如果萨拉来参加派对，她可以住在哪里？",
+            "options": [
+              "At Jane's house.",
+              "In a hotel.",
+              "In a tent."
+            ],
+            "answer": 0,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "mock-04-s4-4",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "How can Sara come to Jane's home?",
+            "questionZh": "萨拉可以怎么来简家？",
+            "options": [
+              "By bus.",
+              "By plane.",
+              "By train."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "mock-04-s4-5",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Why does Jane write this letter to Sara?",
+            "questionZh": "简为什么给萨拉写这封信？",
+            "options": [
+              "To ask Sara to help her prepare for the party.",
+              "To ask Sara for some advice about planning the party.",
+              "To invite Sara to her birthday party."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
           }
         ]
       },
       {
-        "id": "p4-imitate",
+        "id": "mock-04-s5",
         "type": "imitate",
         "title": "模仿朗读",
         "shortTitle": "模仿朗读",
-        "instruction": "先听一遍示范朗读，然后模仿朗读下面的短文。注意语音、语调和停顿。",
+        "instruction": "听句子，模仿朗读。每个句子听三遍。每个句子听完后你将用5秒钟的准备时间和15秒的答题时间。当听到“开始录音”的信号后，开始朗读；当听到“停止录音”的信号时，立即终止朗读。",
         "questions": [
           {
-            "id": "p4-i1",
+            "id": "mock-04-s5-1",
             "type": "imitate",
-            "points": 3,
-            "title": "My Family",
-            "script": "My name is Lucy. I have a big family. There are five people in my family: my parents, my brother, my sister and me. We live in a small town near the sea. On weekends, we often go to the beach together. I love my family very much.",
-            "passage": "My name is Lucy. I have a big family. There are five people in my family: my parents, my brother, my sister and me. We live in a small town near the sea. On weekends, we often go to the beach together. I love my family very much.",
-            "question": "先听示范，再模仿朗读。",
-            "questionZh": "先听一遍示范朗读，再模仿语音语调朗读。",
-            "sampleAnswer": "My name is Lucy. I have a big family. There are five people in my family: my parents, my brother, my sister and me. We live in a small town near the sea. On weekends, we often go to the beach together. I love my family very much.",
-            "answerSeconds": 60,
-            "prepSeconds": 10,
-            "tips": "注意 family、parents、together 的重音，句末语调自然下降。"
+            "points": 1,
+            "script": "I'm looking forward to going to senior high school.",
+            "question": "朗读句子：I'm looking forward to going to senior high school.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          },
+          {
+            "id": "mock-04-s5-2",
+            "type": "imitate",
+            "points": 1,
+            "script": "Reading English aloud every morning is a good habit.",
+            "question": "朗读句子：Reading English aloud every morning is a good habit.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          },
+          {
+            "id": "mock-04-s5-3",
+            "type": "imitate",
+            "points": 1,
+            "script": "Our teacher encourages us to take part in outdoor activities.",
+            "question": "朗读句子：Our teacher encourages us to take part in outdoor activities.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
           }
         ]
       },
       {
-        "id": "p4-read",
+        "id": "mock-04-s6",
         "type": "read",
         "title": "篇章朗读",
         "shortTitle": "篇章朗读",
-        "instruction": "朗读下面的短文。注意单词发音、连读和句子重音。",
+        "instruction": "你有30秒钟的时间阅读屏幕上的语言材料，并作朗读准备。在听到“开始录音”的信号后，开始朗读屏幕上的语言材料。50秒内完成朗读。",
         "questions": [
           {
-            "id": "p4-rd1",
+            "id": "mock-04-s6-1",
             "type": "read",
             "points": 3,
             "title": "School Life",
@@ -176,33 +443,37 @@
             "question": "朗读下面的短文。",
             "questionZh": "朗读短文，注意语音语调。",
             "sampleAnswer": "School life is busy but interesting. We have four classes in the morning and two in the afternoon. My favorite class is English because we can sing songs and play games. After class, we often read books in the library. I enjoy my school life.",
-            "answerSeconds": 60,
-            "tips": "busy but interesting 之间可以稍作停顿，favorite 注意重音。"
+            "answerSeconds": 50,
+            "tips": "busy but interesting 之间可以稍作停顿，favorite 注意重音。",
+            "prepSeconds": 30
           }
         ]
       },
       {
-        "id": "p4-describe",
+        "id": "mock-04-s7",
         "type": "describe",
         "title": "看图说话",
         "shortTitle": "看图说话",
-        "instruction": "观察图片，根据提示用英语描述图片内容。准备 30 秒，作答 90 秒。",
+        "instruction": "你将有2分钟的时间阅读屏幕上的要点提示，并作答题准备，在听到“开始录音”的信号后，用5-6句话描述下图提示的全部要点信息。",
         "questions": [
           {
-            "id": "p4-ds1",
+            "id": "mock-04-s7-1",
             "type": "describe",
-            "points": 3,
-            "imageUrl": "/media/describe-park.png",
-            "topic": "A day in the park",
-            "topicZh": "公园里的一天",
-            "question": "Look at the picture. What are the children doing? Describe the picture in 5 to 8 sentences.",
-            "questionZh": "看图说话：描述孩子们在公园里的活动。",
-            "keywords": ["park", "kite", "picnic", "dog", "happy", "sunny"],
-            "prompts": ["Where are the children?", "What is each child doing?", "How do they feel?"],
-            "sampleAnswer": "It is a sunny day. Three children are playing in the park. A boy is flying a red kite. A girl is sitting on a picnic blanket with a teddy bear and a basket. Another boy is running with a dog. They are all very happy.",
-            "prepSeconds": 30,
-            "answerSeconds": 90,
-            "tips": "先总说场景，再分别描述人物活动，最后补充感受。"
+            "points": 4,
+            "question": "根据要点提示，用 5-6 句话描述图片内容。",
+            "questionZh": "看图说话。",
+            "explanation": "先说身份和年龄，再讲爱好、变化和打算，注意使用一般将来时。",
+            "prepSeconds": 120,
+            "answerSeconds": 60,
+            "tips": "你将有2分钟的时间阅读要点提示并准备，听到“开始录音”后用5-6句话描述全部要点。",
+            "prompts": [
+              "大卫是阳光中学的一名学生，他今年 14 岁。",
+              "他在课余时间喜欢收集邮票，他认为他可以从中学到很多。",
+              "近来，他想培养一个新的爱好。",
+              "他想去学网球，因为做运动对身体健康有好处。",
+              "他打算下周加入网球俱乐部。"
+            ],
+            "imageUrl": "assets/tennis-boy.png"
           }
         ]
       }
@@ -215,73 +486,464 @@
     "theme": "课文同步",
     "level": "七年级",
     "levelKey": "grade7",
-    "duration": 15,
-    "totalScore": 10,
+    "duration": 20,
+    "totalScore": 30,
     "description": "围绕家庭成员与日常介绍，练模仿朗读、情景反应和话题表达。",
-    "tags": ["七年级上册", "Unit 3", "家庭"],
+    "tags": [
+      "七年级上册",
+      "Unit 3",
+      "家庭"
+    ],
     "sections": [
       {
-        "id": "s7a3-imitate",
-        "type": "imitate",
-        "title": "模仿朗读",
-        "shortTitle": "模仿朗读",
-        "instruction": "先听示范，再模仿朗读课文句子。",
-        "questions": [
-          {
-            "id": "s7a3-i1",
-            "type": "imitate",
-            "points": 4,
-            "title": "My family photo",
-            "script": "This is a photo of my family. The man on the left is my father. He is a doctor. The woman next to him is my mother. She teaches English. The little girl is my sister. We are a happy family.",
-            "passage": "This is a photo of my family. The man on the left is my father. He is a doctor. The woman next to him is my mother. She teaches English. The little girl is my sister. We are a happy family.",
-            "question": "先听示范，再模仿朗读。",
-            "questionZh": "先听一遍，再模仿语音语调。",
-            "sampleAnswer": "This is a photo of my family. The man on the left is my father. He is a doctor. The woman next to him is my mother. She teaches English. The little girl is my sister. We are a happy family.",
-            "answerSeconds": 60,
-            "prepSeconds": 10
-          }
-        ]
-      },
-      {
-        "id": "s7a3-reaction",
+        "id": "sync-7a-u3-s1",
         "type": "reaction",
         "title": "情景反应",
         "shortTitle": "情景反应",
-        "instruction": "听句子，选择最恰当的应答。",
+        "instruction": "根据所听到的句子，选择最佳应答。每个句子读三遍。各小题将给出3秒钟的准备时间和3秒钟的作答时间。",
         "questions": [
           {
-            "id": "s7a3-r1",
+            "id": "sync-7a-u3-s1-1",
             "type": "reaction",
-            "points": 3,
+            "points": 1,
             "script": "How many people are there in your family?",
             "question": "选择最恰当的应答。",
             "questionZh": "你家有几口人？",
-            "options": ["There are four.", "I'm fourteen.", "It's near the park."],
+            "options": [
+              "There are four.",
+              "I'm fourteen.",
+              "It's near the park."
+            ],
             "answer": 0,
-            "explanation": "How many 询问数量，回答 There are four."
+            "explanation": "How many 询问数量，回答 There are four.",
+            "prepSeconds": 3,
+            "answerSeconds": 3
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-7a-u3-s1-2"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-7a-u3-s1-3"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-7a-u3-s1-4"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-7a-u3-s1-5"
           }
         ]
       },
       {
-        "id": "s7a3-topic",
-        "type": "topic",
-        "title": "话题表达",
-        "shortTitle": "话题表达",
-        "instruction": "围绕话题说 4 到 6 句话，注意内容完整和语句连贯。",
+        "id": "sync-7a-u3-s2",
+        "type": "picture",
+        "title": "听句子选择图片",
+        "shortTitle": "选择图片",
+        "instruction": "听下面5个句子，根据句子内容选择相应的图片。每个句子读三遍。各小题将给出3秒钟的准备时间和3秒钟的作答时间。",
         "questions": [
           {
-            "id": "s7a3-t1",
-            "type": "topic",
+            "id": "sync-7a-u3-s2-1",
+            "type": "picture",
+            "points": 1,
+            "script": "My mother is a cook. She can make delicious food.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-7a-u3-s2-2",
+            "type": "picture",
+            "points": 1,
+            "script": "I often use my mobile phone to listen to music.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 1,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-7a-u3-s2-3",
+            "type": "picture",
+            "points": 1,
+            "script": "The girl is shouting loudly in the classroom.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 2,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-7a-u3-s2-4",
+            "type": "picture",
+            "points": 1,
+            "script": "She is sweeping the floor with a broom.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 3,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-7a-u3-s2-5",
+            "type": "picture",
+            "points": 1,
+            "script": "Lily likes dancing. She dances very well.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 4,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          }
+        ]
+      },
+      {
+        "id": "sync-7a-u3-s3",
+        "type": "dialogue",
+        "title": "对话理解",
+        "shortTitle": "对话理解",
+        "instruction": "听对话，根据你所听到的内容，选择正确答案。听每段对话前，你有10秒钟的阅读题目时间，听完每段对话后，你有10秒钟的答题时间。每段对话读三遍。",
+        "questions": [
+          {
+            "id": "sync-7a-u3-s3-1",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: Who do you admire most in history, Tom?\nM: I admire Marie Curie most.\nW: Why do you admire her?\nM: Because she won the Nobel Prize twice. She never gave up her dream.",
+            "question": "Who does the man admire the most in history?",
+            "questionZh": "男士最钦佩历史上哪位人物？",
+            "options": [
+              "Thomas Edison.",
+              "Neil Armstrong.",
+              "Marie Curie."
+            ],
+            "answer": 2,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-7a-u3-s3-2",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: Who do you admire most in history, Tom?\nM: I admire Marie Curie most.\nW: Why do you admire her?\nM: Because she won the Nobel Prize twice. She never gave up her dream.",
+            "question": "Why does the man admire Marie Curie?",
+            "questionZh": "男士为什么钦佩居里夫人？",
+            "options": [
+              "Because she won the Nobel Prize twice.",
+              "Because she created over 1,000 inventions.",
+              "Because she travelled around the world."
+            ],
+            "answer": 0,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-7a-u3-s3-3",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "What did Mike do on New Year's Eve?",
+            "questionZh": "迈克除夕夜做了什么？",
+            "options": [
+              "He watched TV.",
+              "He made dinner.",
+              "He visited friends and relatives."
+            ],
+            "answer": 2,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-7a-u3-s3-4",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "How many foreign languages can Mike speak?",
+            "questionZh": "迈克会说几门外语？",
+            "options": [
+              "One.",
+              "Two.",
+              "Three."
+            ],
+            "answer": 1,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-7a-u3-s3-5",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "Which languages can Mike speak?",
+            "questionZh": "迈克会说哪两门语言？",
+            "options": [
+              "English and French.",
+              "English and German.",
+              "French and German."
+            ],
+            "answer": 0,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          }
+        ]
+      },
+      {
+        "id": "sync-7a-u3-s4",
+        "type": "passage",
+        "title": "短文理解",
+        "shortTitle": "短文理解",
+        "instruction": "听短文，根据短文内容，选择最佳答案。听短文前，你有15秒钟的阅读题目时间，听完后，你有15秒钟的答题时间。短文读三遍。",
+        "questions": [
+          {
+            "id": "sync-7a-u3-s4-1",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "When is Jane's birthday party?",
+            "questionZh": "简的生日派对在什么时候？",
+            "options": [
+              "On 7th June.",
+              "On 11th June.",
+              "On 17th June."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-7a-u3-s4-2",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Who will decorate the garden?",
+            "questionZh": "谁负责布置花园？",
+            "options": [
+              "Sara.",
+              "Jane.",
+              "David."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-7a-u3-s4-3",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Where can Sara stay if she comes to the party?",
+            "questionZh": "如果萨拉来参加派对，她可以住在哪里？",
+            "options": [
+              "At Jane's house.",
+              "In a hotel.",
+              "In a tent."
+            ],
+            "answer": 0,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-7a-u3-s4-4",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "How can Sara come to Jane's home?",
+            "questionZh": "萨拉可以怎么来简家？",
+            "options": [
+              "By bus.",
+              "By plane.",
+              "By train."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-7a-u3-s4-5",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Why does Jane write this letter to Sara?",
+            "questionZh": "简为什么给萨拉写这封信？",
+            "options": [
+              "To ask Sara to help her prepare for the party.",
+              "To ask Sara for some advice about planning the party.",
+              "To invite Sara to her birthday party."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          }
+        ]
+      },
+      {
+        "id": "sync-7a-u3-s5",
+        "type": "imitate",
+        "title": "模仿朗读",
+        "shortTitle": "模仿朗读",
+        "instruction": "听句子，模仿朗读。每个句子听三遍。每个句子听完后你将用5秒钟的准备时间和15秒的答题时间。当听到“开始录音”的信号后，开始朗读；当听到“停止录音”的信号时，立即终止朗读。",
+        "questions": [
+          {
+            "id": "sync-7a-u3-s5-1",
+            "type": "imitate",
+            "points": 1,
+            "script": "I'm looking forward to going to senior high school.",
+            "question": "朗读句子：I'm looking forward to going to senior high school.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-7a-u3-s5-2",
+            "type": "imitate",
+            "points": 1,
+            "script": "Reading English aloud every morning is a good habit.",
+            "question": "朗读句子：Reading English aloud every morning is a good habit.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-7a-u3-s5-3",
+            "type": "imitate",
+            "points": 1,
+            "script": "Our teacher encourages us to take part in outdoor activities.",
+            "question": "朗读句子：Our teacher encourages us to take part in outdoor activities.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          }
+        ]
+      },
+      {
+        "id": "sync-7a-u3-s6",
+        "type": "read",
+        "title": "篇章朗读",
+        "shortTitle": "篇章朗读",
+        "instruction": "你有30秒钟的时间阅读屏幕上的语言材料，并作朗读准备。在听到“开始录音”的信号后，开始朗读屏幕上的语言材料。50秒内完成朗读。",
+        "questions": [
+          {
+            "type": "read",
             "points": 3,
-            "topic": "My family",
-            "topicZh": "我的家庭",
-            "question": "Introduce your family in 4 to 6 sentences.",
-            "questionZh": "用 4 到 6 句话介绍你的家庭。",
-            "keywords": ["family", "father", "mother", "job", "love"],
-            "prompts": ["How many people are there in your family?", "What do your parents do?", "What do you often do together?"],
-            "sampleAnswer": "There are four people in my family: my father, my mother, my sister and me. My father is a driver and my mother is a nurse. On weekends, we often go hiking together. I love my family.",
+            "passage": "Reading makes us wiser and happier.",
+            "prepSeconds": 30,
+            "answerSeconds": 50,
+            "id": "sync-7a-u3-s6-1"
+          }
+        ]
+      },
+      {
+        "id": "sync-7a-u3-s7",
+        "type": "describe",
+        "title": "看图说话",
+        "shortTitle": "看图说话",
+        "instruction": "你将有2分钟的时间阅读屏幕上的要点提示，并作答题准备，在听到“开始录音”的信号后，用5-6句话描述下图提示的全部要点信息。",
+        "questions": [
+          {
+            "id": "sync-7a-u3-s7-1",
+            "type": "describe",
+            "points": 4,
+            "question": "根据要点提示，用 5-6 句话描述图片内容。",
+            "questionZh": "看图说话。",
+            "explanation": "先说身份和年龄，再讲爱好、变化和打算，注意使用一般将来时。",
+            "prepSeconds": 120,
             "answerSeconds": 60,
-            "prepSeconds": 20
+            "tips": "你将有2分钟的时间阅读要点提示并准备，听到“开始录音”后用5-6句话描述全部要点。",
+            "prompts": [
+              "大卫是阳光中学的一名学生，他今年 14 岁。",
+              "他在课余时间喜欢收集邮票，他认为他可以从中学到很多。",
+              "近来，他想培养一个新的爱好。",
+              "他想去学网球，因为做运动对身体健康有好处。",
+              "他打算下周加入网球俱乐部。"
+            ],
+            "imageUrl": "assets/tennis-boy.png"
           }
         ]
       }
@@ -294,71 +956,462 @@
     "theme": "课文同步",
     "level": "八年级",
     "levelKey": "grade8",
-    "duration": 15,
-    "totalScore": 10,
+    "duration": 20,
+    "totalScore": 30,
     "description": "围绕校园生活，练图片选择、对话理解和模仿朗读。",
-    "tags": ["八年级上册", "Unit 5", "校园生活"],
+    "tags": [
+      "八年级上册",
+      "Unit 5",
+      "校园生活"
+    ],
     "sections": [
       {
-        "id": "s8a5-picture",
-        "type": "picture",
-        "title": "听句子选择图片",
-        "shortTitle": "图片选择",
-        "instruction": "听句子，选择与内容相符的图片。",
+        "id": "sync-8a-u5-s1",
+        "type": "reaction",
+        "title": "情景反应",
+        "shortTitle": "情景反应",
+        "instruction": "根据所听到的句子，选择最佳应答。每个句子读三遍。各小题将给出3秒钟的准备时间和3秒钟的作答时间。",
         "questions": [
           {
-            "id": "s8a5-p1",
-            "type": "picture",
-            "points": 3,
-            "script": "The boy rides his bike to school every morning.",
-            "question": "听句子，选择与内容相符的图片。",
-            "questionZh": "男孩每天早上骑自行车上学。",
-            "imageUrl": "/media/picture-choice.png",
-            "options": ["骑车", "在图书馆看书", "一家人吃饭", "打篮球"],
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
             "answer": 0,
-            "explanation": "句子关键词是 rides his bike，对应图片 A。"
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-8a-u5-s1-1"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-8a-u5-s1-2"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-8a-u5-s1-3"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-8a-u5-s1-4"
+          },
+          {
+            "type": "reaction",
+            "points": 1,
+            "script": "Would you like to go shopping with me?",
+            "question": "听句子，选择最佳应答。",
+            "options": [
+              "Yes, I'd love to.",
+              "You're welcome.",
+              "Never mind."
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "id": "sync-8a-u5-s1-5"
           }
         ]
       },
       {
-        "id": "s8a5-dialogue",
+        "id": "sync-8a-u5-s2",
+        "type": "picture",
+        "title": "听句子选择图片",
+        "shortTitle": "选择图片",
+        "instruction": "听下面5个句子，根据句子内容选择相应的图片。每个句子读三遍。各小题将给出3秒钟的准备时间和3秒钟的作答时间。",
+        "questions": [
+          {
+            "id": "sync-8a-u5-s2-1",
+            "type": "picture",
+            "points": 1,
+            "script": "My mother is a cook. She can make delicious food.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 0,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-8a-u5-s2-2",
+            "type": "picture",
+            "points": 1,
+            "script": "I often use my mobile phone to listen to music.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 1,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-8a-u5-s2-3",
+            "type": "picture",
+            "points": 1,
+            "script": "The girl is shouting loudly in the classroom.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 2,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-8a-u5-s2-4",
+            "type": "picture",
+            "points": 1,
+            "script": "She is sweeping the floor with a broom.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 3,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          },
+          {
+            "id": "sync-8a-u5-s2-5",
+            "type": "picture",
+            "points": 1,
+            "script": "Lily likes dancing. She dances very well.",
+            "question": "听句子，选择与内容相符的图片。",
+            "questionZh": "听句子，选择相应的图片。",
+            "options": [
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "answer": 4,
+            "prepSeconds": 3,
+            "answerSeconds": 3,
+            "imageUrl": "assets/pictures-ae.png"
+          }
+        ]
+      },
+      {
+        "id": "sync-8a-u5-s3",
         "type": "dialogue",
         "title": "对话理解",
         "shortTitle": "对话理解",
-        "instruction": "听对话，回答问题。",
+        "instruction": "听对话，根据你所听到的内容，选择正确答案。听每段对话前，你有10秒钟的阅读题目时间，听完每段对话后，你有10秒钟的答题时间。每段对话读三遍。",
         "questions": [
           {
-            "id": "s8a5-d1",
+            "id": "sync-8a-u5-s3-1",
             "type": "dialogue",
-            "points": 3,
-            "script": "W: What club are you in this term, Jack?\nM: I'm in the basketball club. We practice every Tuesday and Thursday.\nW: That sounds fun. I want to join the reading club.",
-            "question": "Which club is Jack in?",
-            "questionZh": "Jack 参加了哪个社团？",
-            "options": ["The reading club.", "The basketball club.", "The music club."],
+            "points": 1,
+            "script": "W: Who do you admire most in history, Tom?\nM: I admire Marie Curie most.\nW: Why do you admire her?\nM: Because she won the Nobel Prize twice. She never gave up her dream.",
+            "question": "Who does the man admire the most in history?",
+            "questionZh": "男士最钦佩历史上哪位人物？",
+            "options": [
+              "Thomas Edison.",
+              "Neil Armstrong.",
+              "Marie Curie."
+            ],
+            "answer": 2,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-8a-u5-s3-2",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: Who do you admire most in history, Tom?\nM: I admire Marie Curie most.\nW: Why do you admire her?\nM: Because she won the Nobel Prize twice. She never gave up her dream.",
+            "question": "Why does the man admire Marie Curie?",
+            "questionZh": "男士为什么钦佩居里夫人？",
+            "options": [
+              "Because she won the Nobel Prize twice.",
+              "Because she created over 1,000 inventions.",
+              "Because she travelled around the world."
+            ],
+            "answer": 0,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-8a-u5-s3-3",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "What did Mike do on New Year's Eve?",
+            "questionZh": "迈克除夕夜做了什么？",
+            "options": [
+              "He watched TV.",
+              "He made dinner.",
+              "He visited friends and relatives."
+            ],
+            "answer": 2,
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-8a-u5-s3-4",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "How many foreign languages can Mike speak?",
+            "questionZh": "迈克会说几门外语？",
+            "options": [
+              "One.",
+              "Two.",
+              "Three."
+            ],
             "answer": 1,
-            "explanation": "Jack 说自己参加了篮球社团。"
+            "prepSeconds": 10,
+            "answerSeconds": 10
+          },
+          {
+            "id": "sync-8a-u5-s3-5",
+            "type": "dialogue",
+            "points": 1,
+            "script": "W: What did you do on New Year's Eve, Mike?\nM: I visited my friends and relatives with my parents.\nW: Can you speak any foreign languages?\nM: Yes, I can speak English and French.",
+            "question": "Which languages can Mike speak?",
+            "questionZh": "迈克会说哪两门语言？",
+            "options": [
+              "English and French.",
+              "English and German.",
+              "French and German."
+            ],
+            "answer": 0,
+            "prepSeconds": 10,
+            "answerSeconds": 10
           }
         ]
       },
       {
-        "id": "s8a5-imitate",
+        "id": "sync-8a-u5-s4",
+        "type": "passage",
+        "title": "短文理解",
+        "shortTitle": "短文理解",
+        "instruction": "听短文，根据短文内容，选择最佳答案。听短文前，你有15秒钟的阅读题目时间，听完后，你有15秒钟的答题时间。短文读三遍。",
+        "questions": [
+          {
+            "id": "sync-8a-u5-s4-1",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "When is Jane's birthday party?",
+            "questionZh": "简的生日派对在什么时候？",
+            "options": [
+              "On 7th June.",
+              "On 11th June.",
+              "On 17th June."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-8a-u5-s4-2",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Who will decorate the garden?",
+            "questionZh": "谁负责布置花园？",
+            "options": [
+              "Sara.",
+              "Jane.",
+              "David."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-8a-u5-s4-3",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Where can Sara stay if she comes to the party?",
+            "questionZh": "如果萨拉来参加派对，她可以住在哪里？",
+            "options": [
+              "At Jane's house.",
+              "In a hotel.",
+              "In a tent."
+            ],
+            "answer": 0,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-8a-u5-s4-4",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "How can Sara come to Jane's home?",
+            "questionZh": "萨拉可以怎么来简家？",
+            "options": [
+              "By bus.",
+              "By plane.",
+              "By train."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-8a-u5-s4-5",
+            "type": "passage",
+            "points": 1,
+            "script": "Dear Sara,\n\nThank you for your letter. My birthday party will be on 17th June. It will start at four in the afternoon. My brother David will decorate the garden with balloons and flowers. You can stay at my house for the weekend. You can take the train to my city, and I will meet you at the station. I hope you can come.\n\nYours,\nJane",
+            "question": "Why does Jane write this letter to Sara?",
+            "questionZh": "简为什么给萨拉写这封信？",
+            "options": [
+              "To ask Sara to help her prepare for the party.",
+              "To ask Sara for some advice about planning the party.",
+              "To invite Sara to her birthday party."
+            ],
+            "answer": 2,
+            "prepSeconds": 15,
+            "answerSeconds": 15
+          }
+        ]
+      },
+      {
+        "id": "sync-8a-u5-s5",
         "type": "imitate",
         "title": "模仿朗读",
         "shortTitle": "模仿朗读",
-        "instruction": "先听示范，再模仿朗读课文句子。",
+        "instruction": "听句子，模仿朗读。每个句子听三遍。每个句子听完后你将用5秒钟的准备时间和15秒的答题时间。当听到“开始录音”的信号后，开始朗读；当听到“停止录音”的信号时，立即终止朗读。",
         "questions": [
           {
-            "id": "s8a5-i1",
+            "id": "sync-8a-u5-s5-1",
             "type": "imitate",
+            "points": 1,
+            "script": "I'm looking forward to going to senior high school.",
+            "question": "朗读句子：I'm looking forward to going to senior high school.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-8a-u5-s5-2",
+            "type": "imitate",
+            "points": 1,
+            "script": "Reading English aloud every morning is a good habit.",
+            "question": "朗读句子：Reading English aloud every morning is a good habit.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          },
+          {
+            "id": "sync-8a-u5-s5-3",
+            "type": "imitate",
+            "points": 1,
+            "script": "Our teacher encourages us to take part in outdoor activities.",
+            "question": "朗读句子：Our teacher encourages us to take part in outdoor activities.",
+            "questionZh": "跟读句子。",
+            "prepSeconds": 5,
+            "answerSeconds": 15
+          }
+        ]
+      },
+      {
+        "id": "sync-8a-u5-s6",
+        "type": "read",
+        "title": "篇章朗读",
+        "shortTitle": "篇章朗读",
+        "instruction": "你有30秒钟的时间阅读屏幕上的语言材料，并作朗读准备。在听到“开始录音”的信号后，开始朗读屏幕上的语言材料。50秒内完成朗读。",
+        "questions": [
+          {
+            "type": "read",
+            "points": 3,
+            "passage": "Reading makes us wiser and happier.",
+            "prepSeconds": 30,
+            "answerSeconds": 50,
+            "id": "sync-8a-u5-s6-1"
+          }
+        ]
+      },
+      {
+        "id": "sync-8a-u5-s7",
+        "type": "describe",
+        "title": "看图说话",
+        "shortTitle": "看图说话",
+        "instruction": "你将有2分钟的时间阅读屏幕上的要点提示，并作答题准备，在听到“开始录音”的信号后，用5-6句话描述下图提示的全部要点信息。",
+        "questions": [
+          {
+            "id": "sync-8a-u5-s7-1",
+            "type": "describe",
             "points": 4,
-            "title": "Our school",
-            "script": "Our school is not very big, but it is very beautiful. There are many trees and flowers in it. We have a big playground and a new library. Students can read books and do sports after class. I like my school very much.",
-            "passage": "Our school is not very big, but it is very beautiful. There are many trees and flowers in it. We have a big playground and a new library. Students can read books and do sports after class. I like my school very much.",
-            "question": "先听示范，再模仿朗读。",
-            "questionZh": "先听一遍，再模仿语音语调。",
-            "sampleAnswer": "Our school is not very big, but it is very beautiful. There are many trees and flowers in it. We have a big playground and a new library. Students can read books and do sports after class. I like my school very much.",
+            "question": "根据要点提示，用 5-6 句话描述图片内容。",
+            "questionZh": "看图说话。",
+            "explanation": "先说身份和年龄，再讲爱好、变化和打算，注意使用一般将来时。",
+            "prepSeconds": 120,
             "answerSeconds": 60,
-            "prepSeconds": 10
+            "tips": "你将有2分钟的时间阅读要点提示并准备，听到“开始录音”后用5-6句话描述全部要点。",
+            "prompts": [
+              "大卫是阳光中学的一名学生，他今年 14 岁。",
+              "他在课余时间喜欢收集邮票，他认为他可以从中学到很多。",
+              "近来，他想培养一个新的爱好。",
+              "他想去学网球，因为做运动对身体健康有好处。",
+              "他打算下周加入网球俱乐部。"
+            ],
+            "imageUrl": "assets/tennis-boy.png"
           }
         ]
       }
