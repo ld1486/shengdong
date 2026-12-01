@@ -39,7 +39,8 @@
                     <RadioButton x:Name="HomeworkNav" Style="{StaticResource NavItem}" IsChecked="True"
                                  Checked="Nav_Checked" Tag="homework">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="BookOpenVariant" Width="18" Height="18" Margin="0,0,10,0"
+                            <materialDesign:PackIcon Kind="BookOpenOutline" Width="20" Height="20" Margin="0,0,11,0"
+                                                     TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
                                                      VerticalAlignment="Center"
                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="我的作业" VerticalAlignment="Center"
@@ -49,7 +50,8 @@
                     <RadioButton x:Name="PracticeNav" Style="{StaticResource NavItem}"
                                  Checked="Nav_Checked" Tag="practice">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="Microphone" Width="18" Height="18" Margin="0,0,10,0"
+                            <materialDesign:PackIcon Kind="MicrophoneOutline" Width="20" Height="20" Margin="0,0,11,0"
+                                                     TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
                                                      VerticalAlignment="Center"
                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="专项练习" VerticalAlignment="Center"
@@ -59,7 +61,8 @@
                     <RadioButton x:Name="MistakesNav" Style="{StaticResource NavItem}"
                                  Checked="Nav_Checked" Tag="mistakes">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="NotebookOutline" Width="18" Height="18" Margin="0,0,10,0"
+                            <materialDesign:PackIcon Kind="BookEditOutline" Width="20" Height="20" Margin="0,0,11,0"
+                                                     TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
                                                      VerticalAlignment="Center"
                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="错题本" VerticalAlignment="Center"
@@ -69,7 +72,8 @@
                     <RadioButton x:Name="ReportNav" Style="{StaticResource NavItem}"
                                  Checked="Nav_Checked" Tag="report">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="ChartLine" Width="18" Height="18" Margin="0,0,10,0"
+                            <materialDesign:PackIcon Kind="ChartLine" Width="20" Height="20" Margin="0,0,11,0"
+                                                     TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
                                                      VerticalAlignment="Center"
                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="学习报告" VerticalAlignment="Center"
@@ -79,7 +83,8 @@
                     <RadioButton x:Name="ClassesNav" Style="{StaticResource NavItem}"
                                  Checked="Nav_Checked" Tag="classes">
                         <StackPanel Orientation="Horizontal">
-                            <materialDesign:PackIcon Kind="AccountGroupOutline" Width="18" Height="18" Margin="0,0,10,0"
+                            <materialDesign:PackIcon Kind="AccountMultipleOutline" Width="20" Height="20" Margin="0,0,11,0"
+                                                     TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="Grayscale"
                                                      VerticalAlignment="Center"
                                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             <TextBlock Text="我的班级" VerticalAlignment="Center"

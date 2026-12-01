@@ -295,7 +295,7 @@ h1, h2, h3, p { margin: 0; }
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
 }
 .tabbar button { border: 0; background: transparent; color: var(--muted); display: grid; gap: 3px; justify-items: center; padding: 4px; border-radius: 12px; }
-.tabbar i { font-style: normal; font-size: 17px; }
+.tab-icon { width: 22px; height: 22px; display: block; }
 .tabbar span { font-size: 10px; font-weight: 600; }
 .tabbar button.active { color: var(--brand); background: var(--brand-soft); }
 .toast {

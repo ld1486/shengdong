@@ -1,4 +1,4 @@
-const CACHE = 'shengdong-mobile-v8';
+const CACHE = 'shengdong-mobile-v9';
 const ASSETS = [
   '/m/index.html',
   '/m/app.css',

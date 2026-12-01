@@ -102,7 +102,8 @@
 - 所有窗口、对话框、答题页共用 `Theme.xaml` 中的组件样式；颜色只通过 `DynamicResource` 引用语义画刷，换肤时整页即时生效。
 - 右上角月亮 / 太阳按钮切换明暗，系统标题栏同步切换；选择写入 `client-settings.json`，下次启动沿用。
 - `Theme.Light.xaml` / `Theme.Dark.xaml` 只定义调色板，替换字典即可整体换肤；`ThemeService` 负责切换与持久化。
-- 图标统一使用 MaterialDesign `PackIcon`，不再混用系统字形。
+- 图标统一使用 MaterialDesign `PackIcon`（侧栏 20px、描边一套，开启 Ideal/Grayscale 渲染避免小尺寸发虚），不再混用系统字形。
+- 手机底栏改用内联 SVG 描边图标（`stroke="currentColor"`），不再用 `▤ ▶ ✎ ◔` 这类字符。
 - 顶部「服务器已连接」只保留状态点与文字，不再使用胶囊底色。
 
 ### 手机端与安卓
