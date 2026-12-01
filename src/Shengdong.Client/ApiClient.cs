@@ -1,3 +1,4 @@
+﻿using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -172,6 +173,41 @@ public sealed class ApiClient
     public async Task<ImportResultDto> ImportQuestionsAsync(List<PaperSeed> papers, CancellationToken ct = default)
     {
         return await PostAsync<ImportResultDto>("/api/questions/import", papers, ct);
+    }
+
+    /// <summary>服务器只返回试卷名称与统计，题目内容需要下载试卷包。</summary>
+    public Task<List<PaperPackageInfoDto>> GetPapersAsync(CancellationToken ct = default)
+    {
+        return GetAsync<List<PaperPackageInfoDto>>("/api/papers", ct);
+    }
+
+    /// <summary>下载整套试卷的 zip 包，progress 按字节回报。</summary>
+    public async Task<byte[]> DownloadPaperPackageAsync(string paperId, IProgress<double>? progress, CancellationToken ct)
+    {
+        using var response = await SendAsync(
+            HttpMethod.Get,
+            $"/api/papers/{Uri.EscapeDataString(paperId)}/package",
+            null,
+            ct);
+
+        var total = response.Content.Headers.ContentLength ?? 0;
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var buffer = new MemoryStream(total > 0 ? (int)total : 0);
+        var chunk = new byte[81920];
+        long read = 0;
+        int count;
+        while ((count = await stream.ReadAsync(chunk, ct)) > 0)
+        {
+            buffer.Write(chunk, 0, count);
+            read += count;
+            if (total > 0)
+            {
+                progress?.Report((double)read / total);
+            }
+        }
+
+        progress?.Report(1);
+        return buffer.ToArray();
     }
 
     public async Task<List<HomeworkSummaryDto>> GetHomeworkAsync(int? classId = null, CancellationToken ct = default)

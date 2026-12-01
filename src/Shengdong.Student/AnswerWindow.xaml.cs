@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using MaterialDesignThemes.Wpf;
 using Shengdong.Client;
 using Shengdong.Client.Audio;
 using Shengdong.Client.Ui;
@@ -21,12 +22,20 @@ public partial class AnswerWindow : Window
 
     private readonly HomeworkSummaryDto? _homework;
     private readonly PracticeSessionDto? _practice;
+    private readonly PaperPackageDto? _paper;
+    private readonly IReadOnlyList<string>? _assignedIds;
     private readonly string _draftKey;
     private readonly List<AnswerState> _states = new();
     private readonly List<Border> _questionChips = new();
     private readonly List<TextBlock> _questionChipLabels = new();
     private readonly AudioRecorder _recorder = new();
     private readonly DispatcherTimer _recordTimer;
+    private readonly DispatcherTimer _examTimer;
+    private readonly List<Button> _sectionButtons = new();
+    private int _timerRemaining;
+    private bool _timerPaused;
+    private bool _timerAnswerPhase;
+    private StudentQuestionDto? _timerQuestion;
     private HomeworkDetailDto? _detail;
     private int _index;
     private int _maxRecordSeconds = 60;
@@ -50,6 +59,14 @@ public partial class AnswerWindow : Window
     {
     }
 
+    /// <summary>用已经下载并解压好的本地试卷包答题，不再向服务器要题目内容。</summary>
+    public AnswerWindow(HomeworkSummaryDto homework, PaperPackageDto paper, IReadOnlyList<string> questionIds)
+        : this(homework, null)
+    {
+        _paper = paper;
+        _assignedIds = questionIds;
+    }
+
     private AnswerWindow(HomeworkSummaryDto? homework, PracticeSessionDto? practice)
     {
         _homework = homework;
@@ -62,6 +79,8 @@ public partial class AnswerWindow : Window
         InitializeComponent();
         _recordTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _recordTimer.Tick += RecordTimer_Tick;
+        _examTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _examTimer.Tick += (_, _) => TickTimer();
         Loaded += OnLoaded;
 
         var speechRate = AppServices.SpeechRate;
@@ -91,6 +110,10 @@ public partial class AnswerWindow : Window
             if (_practice != null)
             {
                 _detail = BuildPracticeDetail(_practice);
+            }
+            else if (_paper != null)
+            {
+                _detail = PaperLibrary.ToDetail(_paper, _homework!, _assignedIds ?? Array.Empty<string>());
             }
             else
             {
@@ -126,6 +149,7 @@ public partial class AnswerWindow : Window
             }
 
             BuildQuestionMap();
+            BuildSectionRail();
             var restored = RestoreDraft();
 
             _index = _states.FindIndex(state => !state.HasContent);
@@ -206,12 +230,12 @@ public partial class AnswerWindow : Window
 
         var hasImage = !string.IsNullOrWhiteSpace(question.ImageUrl);
         ImagePanel.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
-        ImageBadgeGrid.Visibility = hasImage && question.Type == QuestionTypes.Picture
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        // 图片题的五张图在素材里已经带 A-E 标注，不再叠加角标。
+        ImageBadgeGrid.Visibility = Visibility.Collapsed;
         if (hasImage)
         {
-            QuestionImage.Source = new BitmapImage(BuildMediaUri(question.ImageUrl!));
+            var resolved = PaperLibrary.ResolveAsset(_detail?.PaperId ?? "", question.ImageUrl);
+            QuestionImage.Source = new BitmapImage(BuildMediaUri(resolved));
         }
 
         var hasAudio = question.Type is "choice" or "short" or "read" or "situational"
@@ -293,13 +317,13 @@ public partial class AnswerWindow : Window
         _suppressTranscript = true;
         TranscriptBox.Text = state.Transcript;
         _suppressTranscript = false;
-        TranscriptBox.IsEnabled = !_recognizing;
+        TranscriptBox.IsReadOnly = true;
         RecordButton.Content = state.DurationMs > 0 ? "● 重新录音" : "● 开始录音";
         RecordButton.Background = (Brush)FindResource("BrandBrush");
         RecordButton.IsEnabled = !_recognizing;
         RecordStatusText.Text = state.DurationMs > 0
-            ? "本题已有录音。可以重新录音，也可以直接修改识别文本。"
-            : "录音完成后会自动识别，识别文本可以手动修改。";
+            ? "本题已有录音，可以重新录音；识别结果不可修改。"
+            : "录音完成后会自动识别，识别结果不可修改。";
 
         PrepPanel.Visibility = question.PrepSeconds > 0 || question.AnswerSeconds > 0
             ? Visibility.Visible
@@ -313,6 +337,8 @@ public partial class AnswerWindow : Window
         UpdateAnswerUi();
         UpdateNavigation();
         UpdateProgress();
+        UpdateSectionRail();
+        StartQuestionTimer(question);
 
         TranscriptBox.CaretIndex = TranscriptBox.Text.Length;
         _loadingQuestion = false;
@@ -426,6 +452,164 @@ public partial class AnswerWindow : Window
         ProgressText.Text = $"第 {_index + 1} / {_states.Count} 题";
         QuestionProgress.Maximum = Math.Max(1, _states.Count);
         QuestionProgress.Value = _index + 1;
+    }
+
+    private void BuildSectionRail()
+    {
+        SectionRail.Children.Clear();
+        _sectionButtons.Clear();
+
+        foreach (var group in _states.GroupBy(state => state.Question.SectionId))
+        {
+            var first = group.First().Question;
+            var index = _states.IndexOf(group.First());
+            var button = new Button
+            {
+                Content = string.IsNullOrWhiteSpace(first.SectionTitle) ? first.Type : first.SectionTitle,
+                Tag = index,
+                Style = (Style)FindResource("SectionNavItem")
+            };
+            button.Click += (_, _) =>
+            {
+                if (button.Tag is int target)
+                {
+                    GoTo(target);
+                }
+            };
+            _sectionButtons.Add(button);
+            SectionRail.Children.Add(button);
+        }
+
+        UpdateSectionRail();
+    }
+
+    private void UpdateSectionRail()
+    {
+        var current = Current?.Question.SectionId;
+        foreach (var button in _sectionButtons)
+        {
+            if (button.Tag is not int index || index < 0 || index >= _states.Count)
+            {
+                continue;
+            }
+
+            var active = string.Equals(_states[index].Question.SectionId, current, StringComparison.Ordinal);
+            button.Background = active
+                ? (Brush)FindResource("BrandSoftBrush")
+                : Brushes.Transparent;
+            button.Foreground = active
+                ? (Brush)FindResource("BrandDarkBrush")
+                : (Brush)FindResource("MutedBrush");
+            button.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+        }
+    }
+
+    private void StartQuestionTimer(StudentQuestionDto question)
+    {
+        _timerQuestion = question;
+        _timerPaused = false;
+        _timerAnswerPhase = question.PrepSeconds <= 0;
+        _timerRemaining = _timerAnswerPhase
+            ? Math.Max(1, question.AnswerSeconds)
+            : Math.Max(1, question.PrepSeconds);
+        SetTimerIcon(PackIconKind.Pause);
+        UpdateTimerLabel();
+        _examTimer.Start();
+    }
+
+    private void TickTimer()
+    {
+        if (_timerPaused || _timerQuestion == null)
+        {
+            return;
+        }
+
+        if (_timerRemaining > 0)
+        {
+            _timerRemaining--;
+            UpdateTimerLabel();
+            return;
+        }
+
+        if (!_timerAnswerPhase)
+        {
+            _timerAnswerPhase = true;
+            _timerRemaining = Math.Max(1, _timerQuestion.AnswerSeconds);
+            UpdateTimerLabel();
+            return;
+        }
+
+        // 口语题到点自动进入下一题；选择题停在 0，留给学生自己翻页。
+        _examTimer.Stop();
+        if (QuestionTypes.IsChoice(_timerQuestion.Type))
+        {
+            TimerText.Text = "时间到 · 点“下一步”继续";
+            return;
+        }
+
+        if (_index < _states.Count - 1)
+        {
+            GoTo(_index + 1);
+        }
+        else
+        {
+            TimerText.Text = "本题时间到";
+        }
+    }
+
+    private void UpdateTimerLabel()
+    {
+        var type = _timerQuestion?.Type ?? "";
+        var prefix = _timerAnswerPhase
+            ? (type is "read" or "imitate" ? "朗读" : QuestionTypes.IsChoice(type) ? "答题" : "作答")
+            : "准备";
+        TimerText.Text = $"{prefix} {_timerRemaining / 60:00}:{_timerRemaining % 60:00}";
+    }
+
+    private void SetTimerIcon(PackIconKind kind)
+    {
+        if (TimerButton.Template?.FindName("TimerIcon", TimerButton) is PackIcon icon)
+        {
+            icon.Kind = kind;
+        }
+    }
+
+    private void TimerToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_timerQuestion == null)
+        {
+            return;
+        }
+
+        _timerPaused = !_timerPaused;
+        SetTimerIcon(_timerPaused ? PackIconKind.Play : PackIconKind.Pause);
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsPopup.IsOpen = !SettingsPopup.IsOpen;
+    }
+
+    private void SettingsSpeed_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && int.TryParse(tag, out var rate))
+        {
+            AppServices.SpeechRate = rate;
+            if (rate <= -1)
+            {
+                SpeedSlow.IsChecked = true;
+            }
+            else if (rate >= 1)
+            {
+                SpeedFast.IsChecked = true;
+            }
+            else
+            {
+                SpeedNormal.IsChecked = true;
+            }
+        }
+
+        SettingsPopup.IsOpen = false;
     }
 
     /// <summary>
@@ -659,7 +843,6 @@ public partial class AnswerWindow : Window
         {
             MessageBox.Show(this, "未检测到麦克风。你可以在“识别文本”框中直接输入作答内容。",
                 "声动 · 学生端", MessageBoxButton.OK, MessageBoxImage.Information);
-            TranscriptBox.Focus();
             return;
         }
 
@@ -739,7 +922,7 @@ public partial class AnswerWindow : Window
         SubmitButton.IsEnabled = false;
         _recognizing = true;
         RecordButton.IsEnabled = false;
-        TranscriptBox.IsEnabled = false;
+
 
         try
         {
@@ -788,7 +971,7 @@ public partial class AnswerWindow : Window
             if (!_closed)
             {
                 RecordButton.IsEnabled = true;
-                TranscriptBox.IsEnabled = true;
+
                 PlayRecordingButton.IsEnabled = !string.IsNullOrWhiteSpace(state?.FilePath) &&
                                                File.Exists(state?.FilePath);
                 UpdateNavigation();

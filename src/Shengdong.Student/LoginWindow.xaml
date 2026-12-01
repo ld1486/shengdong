@@ -68,7 +68,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="开口练习" FontSize="13" FontWeight="SemiBold" />
-                            <TextBlock Text="录音识别，可校对修改" FontSize="11"
+                            <TextBlock Text="录音识别，结果不可修改" FontSize="11"
                                        Foreground="{DynamicResource Brush.TextSecondary}" Margin="0,2,0,0" />
                         </StackPanel>
                     </Grid>

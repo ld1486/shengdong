@@ -61,6 +61,10 @@ var store = new DataStore(databasePath);
 var papers = SeedLoader.LoadPapers();
 var papersUpdated = store.ImportPapersIfChanged(papers, SeedLoader.Fingerprint());
 
+// 每次启动重建试卷包：服务器只对外给名称，题目内容放在 zip 里下载。
+var dataDirectory = Path.GetDirectoryName(databasePath) ?? AppContext.BaseDirectory;
+PaperPackages.Build(Path.Combine(dataDirectory, "packages"), papers);
+
 var app = builder.Build();
 
 app.UseResponseCompression();

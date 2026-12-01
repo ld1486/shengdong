@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using Shengdong.Shared;
@@ -29,6 +29,7 @@ public static class ApiEndpoints
 
         MapAuth(app, store, config);
         MapQuestions(app, store);
+        MapPapers(app);
         MapClasses(app, store);
         MapHomework(app, store);
         MapPractice(app, store);
@@ -126,6 +127,26 @@ public static class ApiEndpoints
         app.MapGet("/api/me", (HttpContext context) =>
         {
             return Results.Ok(context.GetRequiredUser().ToDto());
+        }).RequireAuth();
+    }
+
+    private static void MapPapers(WebApplication app)
+    {
+        // 只返回名称与统计，题目内容不在这里下发。
+        app.MapGet("/api/papers", () =>
+        {
+            return Results.Ok(PaperPackages.All.Select(entry => entry.Info));
+        }).RequireAuth();
+
+        app.MapGet("/api/papers/{id}/package", (string id) =>
+        {
+            var entry = PaperPackages.Find(id);
+            if (entry == null)
+            {
+                return Error("试卷包不存在。", 404);
+            }
+
+            return Results.File(entry.FilePath, "application/zip", $"{entry.Info.Id}.zip", enableRangeProcessing: true);
         }).RequireAuth();
     }
 
@@ -324,10 +345,19 @@ public static class ApiEndpoints
                 }
             }
 
+            // 只给试卷编号和题号；题目内容由客户端下载试卷包后本地解压。
+            var questionRows = store.GetHomeworkQuestions(homeworkId);
+            var first = questionRows.FirstOrDefault();
+            var package = first == null ? null : PaperPackages.Find(first.PaperId);
+
             return Results.Ok(new HomeworkDetailDto
             {
                 Homework = summary,
-                Questions = store.GetHomeworkQuestions(homeworkId).Select(DataStore.ToStudentQuestion).ToList(),
+                PaperId = first?.PaperId ?? "",
+                PaperCode = first?.PaperCode ?? "",
+                QuestionIds = questionRows.Select(item => item.Id).ToList(),
+                PackageSize = package?.Info.Size ?? 0,
+                PackageSha256 = package?.Info.Sha256 ?? "",
                 MySubmission = mySubmission
             });
         }).RequireAuth();

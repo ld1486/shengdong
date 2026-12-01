@@ -42,14 +42,24 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" Margin="24,24,24,20">
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="196" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="420" />
+                <ColumnDefinition Width="400" />
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Margin="0,0,16,0">
+            <!-- 左侧分节导航 -->
+            <Border Grid.Column="0" Background="{DynamicResource Brush.Surface}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0" Padding="12,22,12,16">
+                <StackPanel>
+                    <TextBlock Text="试卷分节" Style="{StaticResource SmallMutedText}" Margin="10,0,0,10" />
+                    <StackPanel x:Name="SectionRail" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Margin="24,24,16,20">
                 <Border Style="{StaticResource Card}" Padding="26">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -75,7 +85,7 @@
                         <Border x:Name="ImagePanel" Style="{StaticResource SoftCard}" Margin="0,18,0,0"
                                 HorizontalAlignment="Center" Visibility="Collapsed">
                             <Grid>
-                                <Image x:Name="QuestionImage" Stretch="Uniform" MaxHeight="380" />
+                                <Image x:Name="QuestionImage" Stretch="Uniform" MaxHeight="300" />
                                 <UniformGrid x:Name="ImageBadgeGrid" Columns="2" Rows="2" Visibility="Collapsed">
                                     <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Brush.SurfaceAlt}"
                                             HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
@@ -105,6 +115,7 @@
                             </Grid>
                         </Border>
 
+                        <StackPanel x:Name="OptionsPanel" Margin="0,20,0,0" Visibility="Collapsed" />
                         <Border x:Name="AudioPanel" Style="{StaticResource SoftCard}" Margin="0,18,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -157,7 +168,6 @@
                             </StackPanel>
                         </Border>
 
-                        <StackPanel x:Name="OptionsPanel" Margin="0,20,0,0" Visibility="Collapsed" />
 
                         <StackPanel x:Name="PromptsPanel" Margin="0,18,0,0" Visibility="Collapsed">
                             <TextBlock Text="表达提示" FontSize="12" FontWeight="SemiBold"
@@ -192,7 +202,7 @@
                 </Border>
             </ScrollViewer>
 
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="22">
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="22" Margin="0,24,24,20">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -247,7 +257,7 @@
                                          Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
                                          BorderThickness="0" Margin="0,5,0,0" />
 
-                            <TextBlock x:Name="RecordStatusText" Text="录音完成后会自动识别，识别文本可以手动修改。"
+                            <TextBlock x:Name="RecordStatusText" Text="录音完成后会自动识别，识别结果不可修改。"
                                        Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
                                        Margin="0,10,0,0" LineHeight="18" />
 
@@ -258,11 +268,13 @@
                                         FontSize="12" Padding="10,6" Click="ClearAnswer_Click" />
                             </StackPanel>
 
-                            <TextBlock Text="识别文本（可修改）" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
+                            <TextBlock Text="识别结果（不可修改）" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
                             <TextBox x:Name="TranscriptBox" Style="{StaticResource MultilineInput}" Height="150"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     IsReadOnly="True" IsReadOnlyCaretVisible="False" Focusable="False"
+                                     Background="{DynamicResource Brush.SurfaceAlt}"
                                      TextChanged="Transcript_Changed" />
-                            <TextBlock Text="没有麦克风时，也可以直接在这里输入作答内容。提交前请检查文本是否准确。"
+                            <TextBlock Text="识别结果由系统自动生成，不能修改；如果读错了，请重新录音。"
                                        Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
                                        Margin="0,7,0,0" LineHeight="17" />
 
@@ -276,7 +288,7 @@
                 </Grid>
             </Border>
 
-            <Border x:Name="BusyOverlay" Grid.ColumnSpan="2" Background="{DynamicResource Brush.Overlay}" Visibility="Collapsed"
+            <Border x:Name="BusyOverlay" Grid.ColumnSpan="3" Background="{DynamicResource Brush.Overlay}" Visibility="Collapsed"
                     Panel.ZIndex="20">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <ProgressBar IsIndeterminate="True" Width="220" Height="4"
@@ -288,21 +300,62 @@
         </Grid>
 
         <Border Grid.Row="2" Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
-                BorderThickness="0,1,0,0" Padding="24,12">
+                BorderThickness="0,1,0,0" Padding="24,10">
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="题目导航" Style="{StaticResource SmallMutedText}" VerticalAlignment="Center"
-                               Margin="0,0,12,0" />
-                    <WrapPanel x:Name="QuestionMap" VerticalAlignment="Center" />
+                    <Button x:Name="TimerButton" Width="44" Height="44" Cursor="Hand" Click="TimerToggle_Click"
+                            ToolTip="暂停 / 继续">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Bd" Background="{DynamicResource BrandBrush}" CornerRadius="22">
+                                    <materialDesign:PackIcon x:Name="TimerIcon" Kind="Pause" Width="18" Height="18"
+                                                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                             Foreground="{DynamicResource Brush.OnPrimary}" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Bd" Property="Opacity" Value="0.88" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <TextBlock x:Name="TimerText" Text="准备 00:00" FontSize="14" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="14,0,0,0" />
+                    <WrapPanel x:Name="QuestionMap" Visibility="Collapsed" />
                 </StackPanel>
+
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button x:Name="PreviousButton" Content="上一题" Style="{StaticResource SecondaryButton}"
+                    <Button x:Name="PreviousButton" Content="上一步" Style="{StaticResource SecondaryButton}"
                             Margin="0,0,9,0" Click="Previous_Click" />
-                    <Button x:Name="NextButton" Content="下一题" Style="{StaticResource SecondaryButton}"
+                    <Button x:Name="NextButton" Content="下一步" Style="{StaticResource SecondaryButton}"
                             Margin="0,0,9,0" Click="Next_Click" />
+                    <Button Content="设置" Style="{StaticResource GhostButton}" Margin="0,0,9,0"
+                            Click="Settings_Click" />
                     <Button x:Name="SubmitButton" Content="提交作业" Style="{StaticResource PrimaryButton}"
-                            MinWidth="120" Click="Submit_Click" />
+                            MinWidth="118" Click="Submit_Click" />
                 </StackPanel>
+
+                <Popup x:Name="SettingsPopup" PlacementTarget="{Binding ElementName=TimerButton}" Placement="Top"
+                       StaysOpen="False" AllowsTransparency="True">
+                    <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}"
+                            BorderThickness="1" CornerRadius="12" Padding="12" Margin="0,0,0,8">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="18" Direction="270" Opacity="0.16" ShadowDepth="3" />
+                        </Border.Effect>
+                        <StackPanel>
+                            <TextBlock Text="朗读语速" Style="{StaticResource SmallMutedText}" Margin="2,0,0,8" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="0.8×" Style="{StaticResource SmallButton}" Tag="-2"
+                                        Margin="0,0,6,0" Click="SettingsSpeed_Click" />
+                                <Button Content="1.0×" Style="{StaticResource SmallButton}" Tag="0"
+                                        Margin="0,0,6,0" Click="SettingsSpeed_Click" />
+                                <Button Content="1.2×" Style="{StaticResource SmallButton}" Tag="2"
+                                        Click="SettingsSpeed_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Popup>
             </Grid>
         </Border>
     </Grid>

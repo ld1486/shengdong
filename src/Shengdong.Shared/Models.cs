@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 
 namespace Shengdong.Shared;
 
@@ -111,8 +111,75 @@ public sealed class HomeworkSummaryDto
 public sealed class HomeworkDetailDto
 {
     public HomeworkSummaryDto Homework { get; set; } = new();
+    /// <summary>题目内容不再随接口下发，客户端按 PaperId 下载试卷包后本地解压。</summary>
     public List<StudentQuestionDto> Questions { get; set; } = new();
+    public string PaperId { get; set; } = "";
+    public string PaperCode { get; set; } = "";
+    public List<string> QuestionIds { get; set; } = new();
+    public long PackageSize { get; set; }
+    public string PackageSha256 { get; set; } = "";
     public SubmissionResultDto? MySubmission { get; set; }
+}
+
+/// <summary>试卷包列表项：只给名称和统计，不含任何题目内容。</summary>
+public sealed class PaperPackageInfoDto
+{
+    public string Id { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Theme { get; set; } = "";
+    public string Level { get; set; } = "";
+    public int Duration { get; set; }
+    public double TotalScore { get; set; }
+    public int QuestionCount { get; set; }
+    public long Size { get; set; }
+    public string Sha256 { get; set; } = "";
+}
+
+/// <summary>解压后的 paper.json：发给学生的版本已去掉答案与解析。</summary>
+public sealed class PaperPackageDto
+{
+    public string Id { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Theme { get; set; } = "";
+    public string Level { get; set; } = "";
+    public int Duration { get; set; }
+    public double TotalScore { get; set; }
+    public string Description { get; set; } = "";
+    public List<PackageSectionDto> Sections { get; set; } = new();
+}
+
+public sealed class PackageSectionDto
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string ShortTitle { get; set; } = "";
+    public string Instruction { get; set; } = "";
+    public List<PackageQuestionDto> Questions { get; set; } = new();
+}
+
+public sealed class PackageQuestionDto
+{
+    public string Id { get; set; } = "";
+    public string Type { get; set; } = "";
+    public double Points { get; set; }
+    public string? Script { get; set; }
+    public string? Question { get; set; }
+    public string? QuestionZh { get; set; }
+    public List<string> Options { get; set; } = new();
+    public int? PrepSeconds { get; set; }
+    public int? AnswerSeconds { get; set; }
+    public string? Tips { get; set; }
+    public string? Passage { get; set; }
+    public string? Title { get; set; }
+    public string? Topic { get; set; }
+    public string? TopicZh { get; set; }
+    public List<string> Prompts { get; set; } = new();
+    public string? ScenarioZh { get; set; }
+    public string? ScenarioEn { get; set; }
+    public string? ImageUrl { get; set; }
 }
 
 public sealed class StudentQuestionDto

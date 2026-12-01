@@ -102,7 +102,7 @@
                             <TextBlock Text="练习小贴士" FontSize="11" FontWeight="SemiBold" Margin="6,0,0,0"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="录音前先看清题目，准备好再开口。识别文本可以修改，确认无误后提交。"
+                        <TextBlock Text="录音前先看清题目，准备好再开口。识别结果由系统生成，不能修改。"
                                    FontSize="11" Foreground="{DynamicResource Brush.TextSecondary}"
                                    TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="17" />
                     </StackPanel>

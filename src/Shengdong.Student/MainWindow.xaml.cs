@@ -397,11 +397,51 @@ public partial class MainWindow : Window
             }
         }
 
-        var window = new AnswerWindow(homework) { Owner = this };
-        if (window.ShowDialog() == true && window.Result != null)
+        SetBusy(true, "正在获取试卷信息...");
+        try
         {
-            await LoadAllAsync();
-            new ResultWindow(window.Result) { Owner = this }.ShowDialog();
+            // 先拿“试卷编号 + 大小 + 校验和”，题目内容不在接口里。
+            var detail = await AppServices.Api.GetHomeworkDetailAsync(homework.Id);
+            if (detail.MySubmission != null)
+            {
+                SetBusy(false, null);
+                new ResultWindow(detail.MySubmission) { Owner = this }.ShowDialog();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(detail.PaperId))
+            {
+                throw new InvalidOperationException("这份作业没有关联试卷，请联系老师重新布置。");
+            }
+
+            var info = new PaperPackageInfoDto
+            {
+                Id = detail.PaperId,
+                Code = detail.PaperCode,
+                Title = homework.Title,
+                Size = detail.PackageSize,
+                Sha256 = detail.PackageSha256
+            };
+
+            var progress = new Progress<double>(value =>
+                SetBusy(true, $"正在下载试卷 {value:P0}"));
+            var paper = await PaperLibrary.EnsureAsync(info, progress);
+            SetBusy(false, null);
+
+            var window = new AnswerWindow(homework, paper, detail.QuestionIds) { Owner = this };
+            if (window.ShowDialog() == true && window.Result != null)
+            {
+                await LoadAllAsync();
+                new ResultWindow(window.Result) { Owner = this }.ShowDialog();
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "打开试卷失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetBusy(false, null);
         }
     }
 
