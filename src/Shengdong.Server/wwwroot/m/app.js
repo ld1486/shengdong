@@ -537,10 +537,12 @@ async function startPractice(paperId, type) {
     body: paperId ? { paperId } : { type }
   });
   const key = `practice-${session.paperId || 'type'}-${session.type || 'all'}`;
+  const paper = await ensurePaper(session.paperId, session.packageSha256);
+  const questions = flattenPaper(paper, session.questionIds);
   openAnswer({
     title: session.title,
     subtitle: '专项练习 · 成绩计入学习报告',
-    questions: session.questions,
+    questions,
     key,
     onSubmit: (answers) => api('/practice/submit', {
       method: 'POST',

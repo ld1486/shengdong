@@ -114,7 +114,7 @@ public partial class AnswerWindow : Window
         {
             if (_practice != null)
             {
-                _detail = BuildPracticeDetail(_practice);
+                _detail = await BuildPracticeDetailAsync(_practice);
             }
             else if (_paper != null)
             {
@@ -182,23 +182,30 @@ public partial class AnswerWindow : Window
         }
     }
 
-    private static HomeworkDetailDto BuildPracticeDetail(PracticeSessionDto practice)
+    private static async Task<HomeworkDetailDto> BuildPracticeDetailAsync(PracticeSessionDto practice)
     {
-        return new HomeworkDetailDto
+        // 练习同样只拿题号，题目从试卷包里解压。
+        var info = new PaperPackageInfoDto
         {
-            Homework = new HomeworkSummaryDto
-            {
-                Id = 0,
-                ClassName = "专项练习",
-                Title = practice.Title,
-                DueAt = DateTime.Now,
-                CreatedAt = DateTime.Now,
-                QuestionCount = practice.Questions.Count,
-                TotalPoints = practice.Questions.Sum(question => question.Points),
-                Status = "assigned"
-            },
-            Questions = practice.Questions
+            Id = practice.PaperId,
+            Title = practice.Title,
+            Sha256 = practice.PackageSha256,
+            Size = practice.PackageSize
         };
+        var paper = await PaperLibrary.EnsureAsync(info);
+        var detail = PaperLibrary.ToDetail(paper, new HomeworkSummaryDto
+        {
+            Id = 0,
+            ClassName = "专项练习",
+            Title = practice.Title,
+            DueAt = DateTime.Now,
+            CreatedAt = DateTime.Now,
+            Status = "assigned"
+        }, practice.QuestionIds);
+
+        detail.Homework.QuestionCount = detail.Questions.Count;
+        detail.Homework.TotalPoints = detail.Questions.Sum(question => question.Points);
+        return detail;
     }
 
     private void LoadQuestion(int index)
@@ -414,6 +421,7 @@ public partial class AnswerWindow : Window
                 return;
             }
 
+            LogAudio($"auto-next {from + 1} -> {from + 2}");
             GoTo(from + 1);
         };
         timer.Start();
@@ -663,6 +671,7 @@ public partial class AnswerWindow : Window
     {
         _timerQuestion = question;
         _timerPaused = false;
+        LogAudio($"Q{_index + 1}/{_states.Count} {question.Type} phase={(question.PrepSeconds > 0 ? "prep" : "answer")}");
         _autoPlayStarted = false;
         _autoPlayRunning = false;
         _autoPlayCts?.Cancel();

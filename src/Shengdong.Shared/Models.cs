@@ -391,7 +391,11 @@ public sealed class PracticeSessionDto
     public string PaperId { get; set; } = "";
     public string? Type { get; set; }
     public string Title { get; set; } = "";
+    /// <summary>练习不再下发题目内容，客户端按 PaperId 下载试卷包。</summary>
     public List<StudentQuestionDto> Questions { get; set; } = new();
+    public List<string> QuestionIds { get; set; } = new();
+    public long PackageSize { get; set; }
+    public string PackageSha256 { get; set; } = "";
 }
 
 public sealed class SubmitPracticeRequest

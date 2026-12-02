@@ -501,9 +501,22 @@ public static class ApiEndpoints
         app.MapPost("/api/practice/start", (StartPracticeRequest request) =>
         {
             var session = store.GetPracticeSession(request.PaperId ?? "", request.Type);
-            return session == null
-                ? Error("没有找到对应的练习题目。", 404)
-                : Results.Ok(session);
+            if (session == null)
+            {
+                return Error("没有找到对应的练习题目。", 404);
+            }
+
+            // 与作业一致：只给题号和包信息，题目走试卷包下载。
+            var package = PaperPackages.Find(session.PaperId);
+            return Results.Ok(new PracticeSessionDto
+            {
+                PaperId = session.PaperId,
+                Type = session.Type,
+                Title = session.Title,
+                QuestionIds = session.Questions.Select(question => question.Id).ToList(),
+                PackageSize = package?.Info.Size ?? 0,
+                PackageSha256 = package?.Info.Sha256 ?? ""
+            });
         }).RequireRole(Roles.Student, "只有学生可以进行专项练习。");
 
         app.MapPost("/api/practice/submit", (SubmitPracticeRequest request, HttpContext context) =>
