@@ -956,11 +956,10 @@ function renderQuestion() {
   // 听力题进入即自动播放三遍。
   const listening = a.questions[a.index];
   autoPlayListening(listening, `${a.key}-${a.index}`);
-  $('#sheetFooter').innerHTML = `
-    <button class="btn ghost" data-action="prev" ${a.index === 0 ? 'disabled' : ''}>上一题</button>
-    ${a.index < total - 1
-      ? '<button class="btn primary" data-action="next">下一题</button>'
-      : '<button class="btn primary" data-action="submit">提交</button>'}`;
+  // 学生不能自己翻页：选项/录音后自动推进，只有最后一题给提交按钮。
+  $('#sheetFooter').innerHTML = a.index < total - 1
+    ? '<span class="small">选择或录音后会自动进入下一题</span>'
+    : '<button class="btn primary" data-action="submit">提交</button>';
 }
 
 function answerStatus(ans) {
