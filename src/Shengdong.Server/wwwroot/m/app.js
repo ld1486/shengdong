@@ -893,6 +893,95 @@ function openAnswer({ title, subtitle, questions, key, onSubmit }) {
   renderQuestion();
 }
 
+/* ---------------- 手机端考试计时 ---------------- */
+
+let mobileTimer = null;
+
+function prepOf(q) {
+  const v = Number(q.prepSeconds) || 0;
+  if (v > 0) return v;
+  return { read: 30, imitate: 5, topic: 120, describe: 120, short: 5, situational: 5 }[q.type] || 3;
+}
+
+function answerOf(q) {
+  const v = Number(q.answerSeconds) || 0;
+  if (v > 0) return v;
+  return { read: 50, imitate: 15, topic: 60, describe: 60, short: 10, situational: 10 }[q.type] || 3;
+}
+
+function stopMobileTimer() {
+  if (mobileTimer) {
+    clearInterval(mobileTimer.handle);
+    mobileTimer = null;
+  }
+}
+
+function startMobileTimer(question) {
+  stopMobileTimer();
+  const a = state.answer;
+  if (!a) return;
+
+  const newSection = a.lastSectionId !== question.sectionId;
+  a.lastSectionId = question.sectionId;
+  const phase = newSection && question.sectionInstruction ? 'intro' : (prepOf(question) > 0 ? 'prep' : 'answer');
+  mobileTimer = {
+    index: a.index,
+    phase,
+    remaining: phase === 'intro' ? 8 : phase === 'prep' ? prepOf(question) : answerOf(question),
+    handle: null
+  };
+
+  const paint = () => {
+    const label = mobileTimer.phase === 'intro' ? '阅读说明'
+      : mobileTimer.phase === 'prep' ? '准备' : (question.type === 'read' || question.type === 'imitate' ? '朗读' : '答题');
+    const m = Math.floor(mobileTimer.remaining / 60);
+    const s = mobileTimer.remaining % 60;
+    $('#sheetProgress').textContent = `${a.index + 1} / ${a.questions.length} · ${label} ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const advancePhase = () => {
+    if (mobileTimer.phase === 'intro') {
+      mobileTimer.phase = prepOf(question) > 0 ? 'prep' : 'answer';
+      mobileTimer.remaining = mobileTimer.phase === 'prep' ? prepOf(question) : answerOf(question);
+      paint();
+      return;
+    }
+    if (mobileTimer.phase === 'prep') {
+      mobileTimer.phase = 'answer';
+      mobileTimer.remaining = answerOf(question);
+      paint();
+      autoSpeakIfNative(question);
+      return;
+    }
+    stopMobileTimer();
+    goQuestion(1);
+  };
+
+  paint();
+  autoSpeakIfNative(question);
+  mobileTimer.handle = setInterval(() => {
+    if (!mobileTimer || mobileTimer.index !== state.answer?.index) {
+      stopMobileTimer();
+      return;
+    }
+    if (mobileTimer.remaining > 0) {
+      mobileTimer.remaining--;
+      paint();
+      return;
+    }
+    advancePhase();
+  }, 1000);
+}
+
+// 安卓壳子里可以直接调用原生语音识别；普通浏览器没有用户手势不能自动开麦。
+function autoSpeakIfNative(question) {
+  const bridge = nativeBridge();
+  if (!bridge || !bridge.startSpeech) return;
+  if (isChoice(question.type)) return;
+  if ((currentAnswer()?.transcript || '').trim()) return;
+  bridge.startSpeech();
+}
+
 function currentAnswer() {
   return state.answer?.answers[state.answer.index];
 }
@@ -967,6 +1056,8 @@ function renderQuestion() {
     ${a.index < total - 1
       ? '<button class="btn primary" data-action="next">下一题</button>'
       : '<button class="btn primary" data-action="submit">提交</button>'}`;
+
+  startMobileTimer(a.questions[a.index]);
 }
 
 function answerStatus(ans) {
@@ -1225,6 +1316,7 @@ function closeSheet() {
   }
   saveDraft();
   $('#sheet').classList.add('hidden');
+  stopMobileTimer();
   state.answer = null;
   state.sheetMode = 'idle';
   stopSpeaking();

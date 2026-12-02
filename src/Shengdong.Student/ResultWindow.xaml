@@ -22,6 +22,9 @@
                 <TextBlock x:Name="HeaderSubtitle" Text="" Style="{StaticResource MutedText}" Margin="0,5,0,0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock Text="已提交" FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource GreenBrush}" VerticalAlignment="Center"
+                           Margin="0,0,14,0" />
                 <Button Content="关闭" Style="{StaticResource PrimaryButton}" Width="88" Click="Close_Click" />
             </StackPanel>
         </Grid>
