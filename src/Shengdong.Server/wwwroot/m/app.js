@@ -1035,7 +1035,12 @@ function appendTranscript(text) {
   if (!ans || !text) return;
   ans.transcript = ((ans.transcript || '') + ' ' + text).trim();
   const input = $('#transcriptInput');
-  if (input) input.value = ans.transcript;
+  if (input) {
+    input.value = ans.transcript;
+    // 识别完把结果滚进视野，避免用户以为没识别出来。
+    const wrap = input.closest('.transcript-wrap');
+    if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   const status = $('#answerStatus');
   if (status) status.textContent = answerStatus(ans);
   saveDraft();

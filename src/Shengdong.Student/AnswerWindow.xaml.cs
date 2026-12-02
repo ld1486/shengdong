@@ -944,18 +944,19 @@ public partial class AnswerWindow : Window
                     state.Confidence = recognition.Confidence;
                 }
 
-                if (string.IsNullOrWhiteSpace(TranscriptBox.Text))
-                {
-                    SetTranscriptInternal(recognition.Transcript);
-                }
+                // 识别结果只读，每次识别都应覆盖旧内容，否则重录后看不到新结果。
+                SetTranscriptInternal(recognition.Transcript);
 
+                var snippet = recognition.Transcript.Length > 36
+                    ? recognition.Transcript[..36] + "…"
+                    : recognition.Transcript;
                 RecordStatusText.Text =
-                    $"识别完成（置信度 {recognition.Confidence:P0}）。请检查并修改识别文本，确认无误后提交。";
+                    $"识别完成（置信度 {recognition.Confidence:P0}）：{snippet}";
             }
             else
             {
                 RecordStatusText.Text = recognition.Error ??
-                                        "没有识别到清晰语音，可以重新录音，或直接在文本框输入作答。";
+                                        "没有识别到清晰语音，请重新录音。";
             }
         }
         catch (Exception ex)
@@ -1079,6 +1080,11 @@ public partial class AnswerWindow : Window
         }
 
         UpdateAnswerUi();
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            // 识别完立刻滚到结果，长题目里也不会“看不到”。
+            TranscriptBox.BringIntoView();
+        }
     }
 
     private async void ClearAnswer_Click(object sender, RoutedEventArgs e)

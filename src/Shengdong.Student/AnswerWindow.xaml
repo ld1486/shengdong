@@ -46,7 +46,6 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="196" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="400" />
             </Grid.ColumnDefinitions>
 
             <!-- 左侧分节导航 -->
@@ -59,7 +58,7 @@
             </Border>
 
             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Margin="24,24,16,20">
+                          Margin="24,24,24,20">
                 <Border Style="{StaticResource Card}" Padding="26">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -198,97 +197,102 @@
                                            Foreground="{DynamicResource LavBrush}" Margin="0,5,0,0" LineHeight="20" />
                             </StackPanel>
                         </Border>
+
+                        <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0"
+                                Margin="0,24,0,0" Padding="0,20,0,0">
+                            <StackPanel>
+                                <TextBlock Text="作答" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                                <!-- 录音与识别结果：放在题目下方，始终可见 -->
+                                <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="作答说明" Style="{StaticResource SmallMutedText}" />
+                                    <TextBlock x:Name="AnswerHintText" Text="" Style="{StaticResource SmallMutedText}"
+                                               Margin="0,5,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Border x:Name="AnswerStatusPill" Style="{StaticResource Pill}"
+                                        Background="{DynamicResource SurfaceSoftBrush}" HorizontalAlignment="Right"
+                                        VerticalAlignment="Top">
+                                    <TextBlock x:Name="AnswerStatusText" Text="未作答" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MutedBrush}" />
+                                </Border>
+                            </Grid>
+
+                            <Border x:Name="ChoiceSummaryPanel" Style="{StaticResource SoftCard}" Margin="0,16,0,0"
+                                    Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="你的选择" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MutedBrush}" />
+                                    <TextBlock x:Name="ChoiceSummaryText" Text="尚未选择" FontSize="16" FontWeight="SemiBold"
+                                               TextWrapping="Wrap" Margin="0,7,0,0" />
+                                    <TextBlock Text="在左侧选项中点击选择，选中后会自动保存。"
+                                               Style="{StaticResource SmallMutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <ScrollViewer x:Name="RecordingPanel" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                          Margin="0,16,0,0" Visibility="Collapsed">
+                                <StackPanel>
+                                    <Grid Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="RecordButton" Content="● 开始录音" Style="{StaticResource PrimaryButton}"
+                                                Height="44" Click="Record_Click" />
+                                        <TextBlock x:Name="RecordTimeText" Grid.Column="1" Text="00:00 / 01:00"
+                                                   Style="{StaticResource SmallMutedText}" VerticalAlignment="Center"
+                                                   Margin="12,0,0,0" />
+                                    </Grid>
+                                    <ProgressBar x:Name="LevelBar" Height="6" Minimum="0" Maximum="1" Value="0"
+                                                 Foreground="{DynamicResource MintBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
+                                                 BorderThickness="0" Margin="0,10,0,0" />
+                                    <ProgressBar x:Name="RecordProgress" Height="6" Minimum="0" Maximum="100" Value="0"
+                                                 Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
+                                                 BorderThickness="0" Margin="0,5,0,0" />
+
+                                    <TextBlock x:Name="RecordStatusText" Text="录音完成后会自动识别，识别结果不可修改。"
+                                               Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
+                                               Margin="0,10,0,0" LineHeight="18" />
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                        <Button x:Name="PlayRecordingButton" Content="回放录音" Style="{StaticResource SmallButton}"
+                                                Margin="0,0,8,0" IsEnabled="False" Click="PlayRecording_Click" />
+                                        <Button x:Name="ClearAnswerButton" Content="清空本题" Style="{StaticResource GhostButton}"
+                                                FontSize="12" Padding="10,6" Click="ClearAnswer_Click" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="识别结果（不可修改）" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
+                                    <TextBox x:Name="TranscriptBox" Style="{StaticResource MultilineInput}" Height="120"
+                                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             IsReadOnly="True" IsReadOnlyCaretVisible="False" Focusable="False"
+                                             Background="{DynamicResource Brush.SurfaceAlt}"
+                                             TextChanged="Transcript_Changed" />
+                                    <TextBlock Text="识别结果由系统自动生成，不能修改；如果读错了，请重新录音。"
+                                               Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
+                                               Margin="0,7,0,0" LineHeight="17" />
+
+                                    <Border x:Name="PrepPanel" Background="{DynamicResource OrangeSoftBrush}" CornerRadius="9"
+                                            Padding="11,9" Margin="0,12,0,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="PrepText" Text="" FontSize="12" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource OrangeBrush}" />
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
             </ScrollViewer>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="22" Margin="0,24,24,20">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <Grid>
-                        <StackPanel>
-                            <TextBlock Text="作答区" Style="{StaticResource CardTitle}" />
-                            <TextBlock x:Name="AnswerHintText" Text="" Style="{StaticResource SmallMutedText}"
-                                       Margin="0,5,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Border x:Name="AnswerStatusPill" Style="{StaticResource Pill}"
-                                Background="{DynamicResource SurfaceSoftBrush}" HorizontalAlignment="Right"
-                                VerticalAlignment="Top">
-                            <TextBlock x:Name="AnswerStatusText" Text="未作答" FontSize="11" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource MutedBrush}" />
-                        </Border>
-                    </Grid>
-
-                    <Border x:Name="ChoiceSummaryPanel" Style="{StaticResource SoftCard}" Margin="0,16,0,0"
-                            Visibility="Collapsed">
-                        <StackPanel>
-                            <TextBlock Text="你的选择" FontSize="11" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource MutedBrush}" />
-                            <TextBlock x:Name="ChoiceSummaryText" Text="尚未选择" FontSize="16" FontWeight="SemiBold"
-                                       TextWrapping="Wrap" Margin="0,7,0,0" />
-                            <TextBlock Text="在左侧选项中点击选择，选中后会自动保存。"
-                                       Style="{StaticResource SmallMutedText}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-
-                    <ScrollViewer x:Name="RecordingPanel" Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                                  Margin="0,16,0,0" Visibility="Collapsed">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Button x:Name="RecordButton" Content="● 开始录音" Style="{StaticResource PrimaryButton}"
-                                        Height="44" Click="Record_Click" />
-                                <TextBlock x:Name="RecordTimeText" Grid.Column="1" Text="00:00 / 01:00"
-                                           Style="{StaticResource SmallMutedText}" VerticalAlignment="Center"
-                                           Margin="12,0,0,0" />
-                            </Grid>
-                            <ProgressBar x:Name="LevelBar" Height="6" Minimum="0" Maximum="1" Value="0"
-                                         Foreground="{DynamicResource MintBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
-                                         BorderThickness="0" Margin="0,10,0,0" />
-                            <ProgressBar x:Name="RecordProgress" Height="6" Minimum="0" Maximum="100" Value="0"
-                                         Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
-                                         BorderThickness="0" Margin="0,5,0,0" />
-
-                            <TextBlock x:Name="RecordStatusText" Text="录音完成后会自动识别，识别结果不可修改。"
-                                       Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
-                                       Margin="0,10,0,0" LineHeight="18" />
-
-                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                <Button x:Name="PlayRecordingButton" Content="回放录音" Style="{StaticResource SmallButton}"
-                                        Margin="0,0,8,0" IsEnabled="False" Click="PlayRecording_Click" />
-                                <Button x:Name="ClearAnswerButton" Content="清空本题" Style="{StaticResource GhostButton}"
-                                        FontSize="12" Padding="10,6" Click="ClearAnswer_Click" />
-                            </StackPanel>
-
-                            <TextBlock Text="识别结果（不可修改）" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
-                            <TextBox x:Name="TranscriptBox" Style="{StaticResource MultilineInput}" Height="150"
-                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                     IsReadOnly="True" IsReadOnlyCaretVisible="False" Focusable="False"
-                                     Background="{DynamicResource Brush.SurfaceAlt}"
-                                     TextChanged="Transcript_Changed" />
-                            <TextBlock Text="识别结果由系统自动生成，不能修改；如果读错了，请重新录音。"
-                                       Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
-                                       Margin="0,7,0,0" LineHeight="17" />
-
-                            <Border x:Name="PrepPanel" Background="{DynamicResource OrangeSoftBrush}" CornerRadius="9"
-                                    Padding="11,9" Margin="0,12,0,0" Visibility="Collapsed">
-                                <TextBlock x:Name="PrepText" Text="" FontSize="12" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource OrangeBrush}" />
-                            </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-
-            <Border x:Name="BusyOverlay" Grid.ColumnSpan="3" Background="{DynamicResource Brush.Overlay}" Visibility="Collapsed"
+            <Border x:Name="BusyOverlay" Grid.ColumnSpan="2" Background="{DynamicResource Brush.Overlay}" Visibility="Collapsed"
                     Panel.ZIndex="20">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <ProgressBar IsIndeterminate="True" Width="220" Height="4"
