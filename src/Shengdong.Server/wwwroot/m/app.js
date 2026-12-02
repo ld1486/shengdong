@@ -1027,6 +1027,8 @@ function renderQuestion() {
         <span class="small">可以反复播放</span>
       </div>`) : ''}
     ${isRead(q.type) && q.passage ? `<div class="passage">${esc(q.passage)}</div>` : ''}
+    ${!isChoice(q.type) && !isRead(q.type) && q.question && q.type !== 'topic' && q.type !== 'describe'
+      ? `<div class="q-text">${esc(q.question)}</div>` : ''}
     ${q.type === 'situational' ? `<div class="scenario"><div>${esc(q.scenarioEn || '')}</div><div class="small">${esc(q.scenarioZh || '')}</div></div>` : ''}
     ${(isTopic(q.type) && (q.prompts || []).length) ? `<ul class="prompt-list">${q.prompts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
     ${q.tips ? `<div class="q-tip">${esc(q.tips)}</div>` : ''}
@@ -1062,10 +1064,14 @@ function renderQuestion() {
 
 function answerStatus(ans) {
   // 识别文本只用于评分，不展示给学生。
-  return (ans.transcript || '').trim() ? '已录音，可以重录。' : '点“语音输入”开始作答。';
+  if ((ans.transcript || '').trim()) return '已录音，可以重录。';
+  const bridge = nativeBridge();
+  return bridge && bridge.startSpeech ? '正在自动录音，识别失败请检查网络。' : '点“语音输入”开始作答。';
 }
 
 function questionHeading(q) {
+  // 模仿朗读要直接把要读的句子显示出来。
+  if (q.type === 'imitate' && q.question) return q.question;
   if (isRead(q.type)) return q.title || label(q.type);
   if (isTopic(q.type)) return q.topic || q.question || label(q.type);
   return q.question || label(q.type);
