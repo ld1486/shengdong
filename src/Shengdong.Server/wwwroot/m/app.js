@@ -918,7 +918,10 @@ function renderQuestion() {
       <div class="image-wrap">
         <img src="${esc(q.imageUrl)}" alt="题目图片">
       </div>` : ''}
-    ${hasAudio ? `
+    ${hasAudio ? (isChoice(q.type) ? `
+      <div class="player">
+        <span class="small">听力材料会自动播放三遍，不能手动播放。</span>
+      </div>` : `
       <div class="player">
         <button class="btn primary" data-action="play">播放听力</button>
         <select id="rateSelect" aria-label="语速">
@@ -927,7 +930,7 @@ function renderQuestion() {
           <option value="1.2"${state.rate === 1.2 ? ' selected' : ''}>1.2×</option>
         </select>
         <span class="small">可以反复播放</span>
-      </div>` : ''}
+      </div>`) : ''}
     ${isRead(q.type) && q.passage ? `<div class="passage">${esc(q.passage)}</div>` : ''}
     ${q.type === 'situational' ? `<div class="scenario"><div>${esc(q.scenarioEn || '')}</div><div class="small">${esc(q.scenarioZh || '')}</div></div>` : ''}
     ${(isTopic(q.type) && (q.prompts || []).length) ? `<ul class="prompt-list">${q.prompts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
@@ -949,6 +952,10 @@ function renderQuestion() {
   `;
 
   $('#sheetBody').innerHTML = html;
+
+  // 听力题进入即自动播放三遍。
+  const listening = a.questions[a.index];
+  autoPlayListening(listening, `${a.key}-${a.index}`);
   $('#sheetFooter').innerHTML = `
     <button class="btn ghost" data-action="prev" ${a.index === 0 ? 'disabled' : ''}>上一题</button>
     ${a.index < total - 1
@@ -1006,6 +1013,45 @@ function stopSpeaking() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
+const autoPlayed = new Set();
+
+function speakOnce(text, rate) {
+  return new Promise((resolve) => {
+    const bridge = nativeBridge();
+    if (bridge && bridge.speak) {
+      bridge.speak(text, rate || 1);
+      // 原生桥没有结束回调，按词数估时长。
+      const words = (text.match(/[A-Za-z][A-Za-z']*/g) || []).length;
+      setTimeout(resolve, Math.max(2500, words / 2.2 * 1000 + 800));
+      return;
+    }
+    if (!('speechSynthesis' in window)) {
+      resolve();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = rate || 1;
+    const voice = window.speechSynthesis.getVoices().find((v) => /^en/i.test(v.lang));
+    if (voice) utter.voice = voice;
+    utter.onend = () => resolve();
+    utter.onerror = () => resolve();
+    window.speechSynthesis.speak(utter);
+  });
+}
+
+async function autoPlayListening(q, key) {
+  if (!q || !isChoice(q.type) || autoPlayed.has(key)) return;
+  const text = buildSpeechText(q);
+  if (!text) return;
+  autoPlayed.add(key);
+  for (let round = 0; round < 3; round++) {
+    await speakOnce(text, state.rate);
+    if (round < 2) await new Promise((r) => setTimeout(r, 700));
+  }
+}
+
 function speak(text, rate) {
   if (!text) return;
   const bridge = nativeBridge();
@@ -1034,6 +1080,11 @@ function appendTranscript(text) {
   const statusEl = $('#answerStatus');
   if (statusEl) statusEl.textContent = answerStatus(ans);
   saveDraft();
+  // 说完自动下一题。
+  const from = state.answer ? state.answer.index : -1;
+  setTimeout(() => {
+    if (state.answer && state.answer.index === from) goQuestion(1);
+  }, 800);
 }
 
 /* 安卓 App 通过原生语音识别回调这两个方法。 */
@@ -1269,6 +1320,11 @@ function bindEvents() {
       ans.selectedIndex = Number(el.dataset.index);
       $$('.option', $('#sheetBody')).forEach((o) => o.classList.toggle('selected', Number(o.dataset.index) === ans.selectedIndex));
       saveDraft();
+      // 点完选项自动下一题（最后一题不动）。
+      const from = state.answer.index;
+      setTimeout(() => {
+        if (state.answer && state.answer.index === from) goQuestion(1);
+      }, 350);
     } else if (action === 'play') {
       speak(buildSpeechText(state.answer.questions[state.answer.index]), state.rate);
     } else if (action === 'speech') {

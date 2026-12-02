@@ -35,6 +35,8 @@ public partial class AnswerWindow : Window
     private int _timerRemaining;
     private bool _timerPaused;
     private bool _timerAnswerPhase;
+    private string _timerPhase = "answer";
+    private string? _lastSectionId;
     private StudentQuestionDto? _timerQuestion;
     private HomeworkDetailDto? _detail;
     private int _index;
@@ -47,6 +49,8 @@ public partial class AnswerWindow : Window
     private bool _submitting;
     private bool _submitted;
     private bool _recognizing;
+    private CancellationTokenSource? _autoPlayCts;
+    private bool _autoPlayStarted;
     private bool _closed;
     private bool _forceClose;
     private string _playLabel = "播放";
@@ -198,6 +202,8 @@ public partial class AnswerWindow : Window
 
     private void LoadQuestion(int index)
     {
+        _autoPlayCts?.Cancel();
+
         if (index < 0 || index >= _states.Count)
         {
             return;
@@ -213,18 +219,23 @@ public partial class AnswerWindow : Window
         TypeText.Text = TypeLabel(question.Type);
         PointsText.Text = $"{question.Points:0.#} 分";
         SectionText.Text = question.SectionTitle;
-        QuestionTitleText.Text = QuestionHeading(question);
+        var heading = QuestionHeading(question);
+        // 情景反应/图片题的“题干”只是重复说明，隐藏掉避免同一句话出现两遍。
+        var genericHeading = question.Type is "reaction" or "picture"
+                             && !heading.TrimEnd().EndsWith('?');
+        QuestionTitleText.Text = heading;
+        QuestionTitleText.Visibility = genericHeading ? Visibility.Collapsed : Visibility.Visible;
         InstructionText.Text = question.Instructions;
         InstructionText.Visibility = string.IsNullOrWhiteSpace(question.Instructions)
             ? Visibility.Collapsed
             : Visibility.Visible;
 
         PromptText.Text = QuestionPrompt(question);
-        PromptText.Visibility = string.IsNullOrWhiteSpace(PromptText.Text)
+        PromptText.Visibility = genericHeading || string.IsNullOrWhiteSpace(PromptText.Text)
             ? Visibility.Collapsed
             : Visibility.Visible;
         PromptZhText.Text = question.QuestionZh;
-        PromptZhText.Visibility = string.IsNullOrWhiteSpace(question.QuestionZh)
+        PromptZhText.Visibility = genericHeading || string.IsNullOrWhiteSpace(question.QuestionZh)
             ? Visibility.Collapsed
             : Visibility.Visible;
 
@@ -240,6 +251,13 @@ public partial class AnswerWindow : Window
 
         var hasAudio = question.Type is "choice" or "short" or "read" or "situational"
             or "reaction" or "picture" or "dialogue" or "passage" or "imitate";
+        // 听力题自动播三遍，学生不能手动点。
+        var autoListen = hasAudio && QuestionTypes.IsChoice(question.Type);
+        PlayPromptButton.Visibility = autoListen ? Visibility.Collapsed : Visibility.Visible;
+        if (SpeedSlow.Parent is FrameworkElement speedRow)
+        {
+            speedRow.Visibility = autoListen ? Visibility.Collapsed : Visibility.Visible;
+        }
         AudioPanel.Visibility = hasAudio ? Visibility.Visible : Visibility.Collapsed;
         _playLabel = question.Type switch
         {
@@ -253,7 +271,9 @@ public partial class AnswerWindow : Window
         };
         PlayPromptButton.Content = _playLabel;
         PlayPromptButton.Background = (Brush)FindResource("BrandBrush");
-        AudioHintText.Text = question.Type switch
+        AudioHintText.Text = autoListen
+            ? "听力材料会自动播放三遍，不能手动播放。"
+            : question.Type switch
         {
             "choice" => "听对话，然后从左侧选择最佳选项。可以反复播放。",
             "short" => "听材料中的问题，然后用英语口头回答。可以反复播放。",
@@ -373,6 +393,29 @@ public partial class AnswerWindow : Window
         }
     }
 
+    /// <summary>点完选项或说完一句就自动进入下一题；最后一题不跳。</summary>
+    private void AutoAdvance(int delayMs)
+    {
+        if (_submitted || _index >= _states.Count - 1)
+        {
+            return;
+        }
+
+        var from = _index;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(delayMs) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_closed || _submitted || _index != from)
+            {
+                return;
+            }
+
+            GoTo(from + 1);
+        };
+        timer.Start();
+    }
+
     private void Option_Checked(object sender, RoutedEventArgs e)
     {
         if (_loadingQuestion || Current == null)
@@ -386,6 +429,7 @@ public partial class AnswerWindow : Window
             UpdateChoiceSummary();
             UpdateAnswerUi();
             SaveDraft();
+            AutoAdvance(350);
         }
     }
 
@@ -504,17 +548,102 @@ public partial class AnswerWindow : Window
         }
     }
 
+    private void StartAutoPlayIfNeeded()
+    {
+        if (_autoPlayStarted || _timerQuestion == null || !QuestionTypes.IsChoice(_timerQuestion.Type))
+        {
+            return;
+        }
+
+        _autoPlayStarted = true;
+        AutoPlayListening();
+    }
+
+    private async void AutoPlayListening()
+    {
+        var question = _timerQuestion;
+        if (question == null)
+        {
+            return;
+        }
+
+        var text = BuildSpeechText(question);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        _autoPlayCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _autoPlayCts = cts;
+
+        for (var round = 0; round < 3 && !cts.IsCancellationRequested; round++)
+        {
+            if (round > 0)
+            {
+                try
+                {
+                    await Task.Delay(700, cts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
+
+            try
+            {
+                await SpeechService.SpeakAsync(text, cts.Token, AppServices.SpeechRate);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch
+            {
+                return;
+            }
+        }
+    }
+
     private void StartQuestionTimer(StudentQuestionDto question)
     {
         _timerQuestion = question;
         _timerPaused = false;
-        _timerAnswerPhase = question.PrepSeconds <= 0;
-        _timerRemaining = _timerAnswerPhase
-            ? Math.Max(1, question.AnswerSeconds)
-            : Math.Max(1, question.PrepSeconds);
+        _autoPlayStarted = false;
+        _autoPlayCts?.Cancel();
+        _autoPlayCts = null;
+
+        // 换节时先给一段阅读题目说明的时间，再进入准备/作答。
+        var newSection = !string.Equals(_lastSectionId, question.SectionId, StringComparison.Ordinal);
+        _lastSectionId = question.SectionId;
+        var hasIntro = newSection && !string.IsNullOrWhiteSpace(question.Instructions);
+
+        if (hasIntro)
+        {
+            _timerPhase = "intro";
+            _timerRemaining = 8;
+        }
+        else if (question.PrepSeconds > 0)
+        {
+            _timerPhase = "prep";
+            _timerRemaining = Math.Max(1, question.PrepSeconds);
+        }
+        else
+        {
+            _timerPhase = "answer";
+            _timerRemaining = Math.Max(1, question.AnswerSeconds);
+        }
+
+        _timerAnswerPhase = _timerPhase == "answer";
         SetTimerIcon(PackIconKind.Pause);
         UpdateTimerLabel();
         _examTimer.Start();
+
+        if (!hasIntro)
+        {
+            StartAutoPlayIfNeeded();
+        }
     }
 
     private void TickTimer()
@@ -531,8 +660,28 @@ public partial class AnswerWindow : Window
             return;
         }
 
-        if (!_timerAnswerPhase)
+        if (_timerPhase == "intro")
         {
+            StartAutoPlayIfNeeded();
+            if (_timerQuestion.PrepSeconds > 0)
+            {
+                _timerPhase = "prep";
+                _timerRemaining = Math.Max(1, _timerQuestion.PrepSeconds);
+            }
+            else
+            {
+                _timerPhase = "answer";
+                _timerAnswerPhase = true;
+                _timerRemaining = Math.Max(1, _timerQuestion.AnswerSeconds);
+            }
+
+            UpdateTimerLabel();
+            return;
+        }
+
+        if (_timerPhase == "prep")
+        {
+            _timerPhase = "answer";
             _timerAnswerPhase = true;
             _timerRemaining = Math.Max(1, _timerQuestion.AnswerSeconds);
             UpdateTimerLabel();
@@ -560,9 +709,12 @@ public partial class AnswerWindow : Window
     private void UpdateTimerLabel()
     {
         var type = _timerQuestion?.Type ?? "";
-        var prefix = _timerAnswerPhase
-            ? (type is "read" or "imitate" ? "朗读" : QuestionTypes.IsChoice(type) ? "答题" : "作答")
-            : "准备";
+        var prefix = _timerPhase switch
+        {
+            "intro" => "阅读说明",
+            "prep" => "准备",
+            _ => type is "read" or "imitate" ? "朗读" : QuestionTypes.IsChoice(type) ? "答题" : "作答"
+        };
         TimerText.Text = $"{prefix} {_timerRemaining / 60:00}:{_timerRemaining % 60:00}";
     }
 
@@ -946,7 +1098,8 @@ public partial class AnswerWindow : Window
 
                 // 识别文本只提交给评分，界面上不展示。
                 SetTranscriptInternal(recognition.Transcript);
-                RecordStatusText.Text = "录音已完成，可以重新录音或进入下一题。";
+                RecordStatusText.Text = _index < _states.Count - 1 ? "录音已完成，正在进入下一题…" : "录音已完成。";
+                AutoAdvance(900);
             }
             else
             {
