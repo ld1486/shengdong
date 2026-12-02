@@ -257,7 +257,7 @@
                                                  Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
                                                  BorderThickness="0" Margin="0,5,0,0" />
 
-                                    <TextBlock x:Name="RecordStatusText" Text="录音完成后会自动识别，识别结果不可修改。"
+                                    <TextBlock x:Name="RecordStatusText" Text="点击开始录音，录音会自动提交评分，可以重录。"
                                                Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
                                                Margin="0,10,0,0" LineHeight="18" />
 
@@ -268,16 +268,9 @@
                                                 FontSize="12" Padding="10,6" Click="ClearAnswer_Click" />
                                     </StackPanel>
 
-                                    <TextBlock Text="识别结果（不可修改）" Style="{StaticResource LabelText}" Margin="0,16,0,6" />
-                                    <TextBox x:Name="TranscriptBox" Style="{StaticResource MultilineInput}" Height="120"
-                                             AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                             IsReadOnly="True" IsReadOnlyCaretVisible="False" Focusable="False"
-                                             Background="{DynamicResource Brush.SurfaceAlt}"
+                                    <!-- 识别结果只用于评分，不向学生展示 -->
+                                    <TextBox x:Name="TranscriptBox" Visibility="Collapsed"
                                              TextChanged="Transcript_Changed" />
-                                    <TextBlock Text="识别结果由系统自动生成，不能修改；如果读错了，请重新录音。"
-                                               Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
-                                               Margin="0,7,0,0" LineHeight="17" />
-
                                     <Border x:Name="PrepPanel" Background="{DynamicResource OrangeSoftBrush}" CornerRadius="9"
                                             Padding="11,9" Margin="0,12,0,0" Visibility="Collapsed">
                                         <TextBlock x:Name="PrepText" Text="" FontSize="12" TextWrapping="Wrap"

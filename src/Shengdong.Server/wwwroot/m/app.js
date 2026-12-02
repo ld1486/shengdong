@@ -570,7 +570,7 @@ async function renderMistakes() {
   const items = state.mistakes
     .filter((m) => state.mistakeCategory === 'all' || categoryOf(m.type) === state.mistakeCategory)
     .map((m) => {
-      const your = m.type === 'choice' ? optionText(m, m.selectedIndex) : (m.transcript || '未作答');
+      const your = m.type === 'choice' ? optionText(m, m.selectedIndex) : (m.transcript ? '已语音作答' : '未作答');
       const correct = m.type === 'choice' ? optionText(m, m.correctIndex) : (m.sampleAnswer || '');
       return `
       <article class="card mistake">
@@ -941,7 +941,6 @@ function renderQuestion() {
           </button>`).join('')}
       </div>` : `
       <div class="transcript-wrap">
-        <textarea id="transcriptInput" readonly placeholder="点“语音输入”作答，识别结果不可修改。">${esc(ans.transcript || '')}</textarea>
         <div class="transcript-tools">
           <button class="btn ghost" data-action="speech">语音输入</button>
         </div>
@@ -958,10 +957,8 @@ function renderQuestion() {
 }
 
 function answerStatus(ans) {
-  const text = (ans.transcript || '').trim();
-  if (!text) return '还没有作答内容，点“语音输入”开始作答。';
-  const words = (text.match(/[A-Za-z][A-Za-z']*/g) || []).length;
-  return `已输入 ${words} 个单词，约 ${Math.round(words / 110 * 60)} 秒。`;
+  // 识别文本只用于评分，不展示给学生。
+  return (ans.transcript || '').trim() ? '已录音，可以重录。' : '点“语音输入”开始作答。';
 }
 
 function questionHeading(q) {
@@ -1034,25 +1031,18 @@ function appendTranscript(text) {
   const ans = currentAnswer();
   if (!ans || !text) return;
   ans.transcript = ((ans.transcript || '') + ' ' + text).trim();
-  const input = $('#transcriptInput');
-  if (input) {
-    input.value = ans.transcript;
-    // 识别完把结果滚进视野，避免用户以为没识别出来。
-    const wrap = input.closest('.transcript-wrap');
-    if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-  const status = $('#answerStatus');
-  if (status) status.textContent = answerStatus(ans);
+  const statusEl = $('#answerStatus');
+  if (statusEl) statusEl.textContent = answerStatus(ans);
   saveDraft();
 }
 
 /* 安卓 App 通过原生语音识别回调这两个方法。 */
 window.__sdSpeechResult = (text) => {
   appendTranscript(text);
-  toast('已识别，请检查文字是否准确。');
+  toast('已录音，可以重录。');
 };
 window.__sdSpeechError = (message) => {
-  toast(message || '语音识别没有成功，请直接输入。');
+  toast(message || '语音识别没有成功，请重新录音。');
 };
 
 function startSpeechInput() {
@@ -1154,7 +1144,7 @@ function showResult(result) {
         <b>${esc(label(item.type))} · ${esc(item.question)}</b>
         <span class="score-tag ${item.score / Math.max(1, item.maxScore) < 0.6 ? 'low' : ''}">${item.score} / ${item.maxScore}</span>
       </div>
-      ${item.transcript ? `<p>${esc(item.transcript)}</p>` : ''}
+      
       <div class="fb">
         ${(item.feedback || []).map((f) => `<div>${esc(f)}</div>`).join('')}
         ${item.sampleAnswer ? `<div style="color:var(--green);margin-top:6px">参考：${esc(item.sampleAnswer)}</div>` : ''}

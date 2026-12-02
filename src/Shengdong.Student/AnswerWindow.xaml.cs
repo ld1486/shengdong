@@ -322,8 +322,8 @@ public partial class AnswerWindow : Window
         RecordButton.Background = (Brush)FindResource("BrandBrush");
         RecordButton.IsEnabled = !_recognizing;
         RecordStatusText.Text = state.DurationMs > 0
-            ? "本题已有录音，可以重新录音；识别结果不可修改。"
-            : "录音完成后会自动识别，识别结果不可修改。";
+            ? "本题已有录音，可以重新录音。"
+            : "点击开始录音，录音会自动提交评分，可以重录。";
 
         PrepPanel.Visibility = question.PrepSeconds > 0 || question.AnswerSeconds > 0
             ? Visibility.Visible
@@ -944,14 +944,9 @@ public partial class AnswerWindow : Window
                     state.Confidence = recognition.Confidence;
                 }
 
-                // 识别结果只读，每次识别都应覆盖旧内容，否则重录后看不到新结果。
+                // 识别文本只提交给评分，界面上不展示。
                 SetTranscriptInternal(recognition.Transcript);
-
-                var snippet = recognition.Transcript.Length > 36
-                    ? recognition.Transcript[..36] + "…"
-                    : recognition.Transcript;
-                RecordStatusText.Text =
-                    $"识别完成（置信度 {recognition.Confidence:P0}）：{snippet}";
+                RecordStatusText.Text = "录音已完成，可以重新录音或进入下一题。";
             }
             else
             {
@@ -1080,11 +1075,6 @@ public partial class AnswerWindow : Window
         }
 
         UpdateAnswerUi();
-        if (!string.IsNullOrWhiteSpace(text))
-        {
-            // 识别完立刻滚到结果，长题目里也不会“看不到”。
-            TranscriptBox.BringIntoView();
-        }
     }
 
     private async void ClearAnswer_Click(object sender, RoutedEventArgs e)
