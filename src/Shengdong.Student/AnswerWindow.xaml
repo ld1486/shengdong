@@ -323,12 +323,12 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!-- 旧底栏按钮已移到右侧，这里留空 -->
+                    
                     <Button x:Name="PreviousButton" Content="上一步" Style="{StaticResource SecondaryButton}"
-                            Margin="0,0,9,0" Visibility="Collapsed" Click="Previous_Click" />
+                            Margin="0,0,9,0" Click="Previous_Click" />
                     <Button x:Name="NextButton" Content="下一步" Style="{StaticResource SecondaryButton}"
-                            Margin="0,0,9,0" Visibility="Collapsed" Click="Next_Click" />
-                    <Button x:Name="SkipButton" Content="跳过" Style="{StaticResource GhostButton}" Margin="0,0,9,0"
-                            Click="Skip_Click" />
+                            Margin="0,0,9,0" Click="Next_Click" />
                     <Button Content="设置" Style="{StaticResource GhostButton}" Margin="0,0,9,0"
                             Click="Settings_Click" />
                     <Button x:Name="SubmitButton" Content="提交作业" Style="{StaticResource PrimaryButton}"
