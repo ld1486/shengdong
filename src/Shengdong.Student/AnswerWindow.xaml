@@ -115,7 +115,7 @@
                         </Border>
 
                         <StackPanel x:Name="OptionsPanel" Margin="0,20,0,0" Visibility="Collapsed" />
-                        <Border x:Name="AudioPanel" Style="{StaticResource SoftCard}" Margin="0,18,0,0">
+                        <Border x:Name="AudioPanel" Style="{StaticResource SoftCard}" Margin="0,18,0,0" Visibility="Collapsed">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -245,7 +245,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Button x:Name="RecordButton" Content="● 开始录音" Style="{StaticResource PrimaryButton}"
-                                                Height="44" Click="Record_Click" />
+                                                Height="44" Visibility="Collapsed" Click="Record_Click" />
                                         <TextBlock x:Name="RecordTimeText" Grid.Column="1" Text="00:00 / 01:00"
                                                    Style="{StaticResource SmallMutedText}" VerticalAlignment="Center"
                                                    Margin="12,0,0,0" />
@@ -257,7 +257,7 @@
                                                  Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource Brush.SurfaceAlt}"
                                                  BorderThickness="0" Margin="0,5,0,0" />
 
-                                    <TextBlock x:Name="RecordStatusText" Text="点击开始录音，录音会自动提交评分，可以重录。"
+                                    <TextBlock x:Name="RecordStatusText" Text="进入作答会自动录音，点左下角圆形按钮可停止或重录。"
                                                Style="{StaticResource SmallMutedText}" TextWrapping="Wrap"
                                                Margin="0,10,0,0" LineHeight="18" />
 
@@ -327,6 +327,8 @@
                             Margin="0,0,9,0" Visibility="Collapsed" Click="Previous_Click" />
                     <Button x:Name="NextButton" Content="下一步" Style="{StaticResource SecondaryButton}"
                             Margin="0,0,9,0" Visibility="Collapsed" Click="Next_Click" />
+                    <Button x:Name="SkipButton" Content="跳过" Style="{StaticResource GhostButton}" Margin="0,0,9,0"
+                            Click="Skip_Click" />
                     <Button Content="设置" Style="{StaticResource GhostButton}" Margin="0,0,9,0"
                             Click="Settings_Click" />
                     <Button x:Name="SubmitButton" Content="提交作业" Style="{StaticResource PrimaryButton}"

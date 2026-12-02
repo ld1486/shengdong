@@ -266,7 +266,8 @@ public partial class AnswerWindow : Window
         {
             speedRow.Visibility = autoListen ? Visibility.Collapsed : Visibility.Visible;
         }
-        AudioPanel.Visibility = hasAudio ? Visibility.Visible : Visibility.Collapsed;
+        // 听力材料没有可交互内容，整块不展示，自动播放即可。
+        AudioPanel.Visibility = Visibility.Collapsed;
         _playLabel = question.Type switch
         {
             "choice" or "short" => "播放材料",
@@ -351,7 +352,7 @@ public partial class AnswerWindow : Window
         RecordButton.IsEnabled = !_recognizing;
         RecordStatusText.Text = state.DurationMs > 0
             ? "本题已有录音，可以重新录音。"
-            : "点击开始录音，录音会自动提交评分，可以重录。";
+            : "进入作答会自动录音，点左下角圆形按钮可停止或重录。";
 
         PrepPanel.Visibility = question.PrepSeconds > 0 || question.AnswerSeconds > 0
             ? Visibility.Visible
@@ -699,7 +700,7 @@ public partial class AnswerWindow : Window
         }
 
         _timerAnswerPhase = _timerPhase == "answer";
-        SetTimerIcon(PackIconKind.Pause);
+        UpdateCircleIcon();
         UpdateTimerLabel();
         _examTimer.Start();
 
@@ -804,14 +805,52 @@ public partial class AnswerWindow : Window
         }
     }
 
-    private void TimerToggle_Click(object sender, RoutedEventArgs e)
+    private async void TimerToggle_Click(object sender, RoutedEventArgs e)
     {
         if (_timerQuestion == null)
         {
             return;
         }
 
+        // 口语题：圆形按钮就是录音键；选择题：暂停 / 继续计时。
+        if (!QuestionTypes.IsChoice(_timerQuestion.Type))
+        {
+            if (_recorder.IsRecording)
+            {
+                await StopRecordingAsync();
+            }
+            else if (!_recognizing)
+            {
+                StartRecording();
+            }
+            return;
+        }
+
         _timerPaused = !_timerPaused;
+        SetTimerIcon(_timerPaused ? PackIconKind.Play : PackIconKind.Pause);
+    }
+
+    private void Skip_Click(object sender, RoutedEventArgs e)
+    {
+        if (_index < _states.Count - 1)
+        {
+            GoTo(_index + 1);
+        }
+    }
+
+    private void UpdateCircleIcon()
+    {
+        if (_timerQuestion == null)
+        {
+            return;
+        }
+
+        if (!QuestionTypes.IsChoice(_timerQuestion.Type))
+        {
+            SetTimerIcon(_recorder.IsRecording ? PackIconKind.Stop : PackIconKind.Microphone);
+            return;
+        }
+
         SetTimerIcon(_timerPaused ? PackIconKind.Play : PackIconKind.Pause);
     }
 
@@ -1124,6 +1163,7 @@ public partial class AnswerWindow : Window
         SubmitButton.IsEnabled = false;
         RecordTimeText.Text = $"{FormatSeconds(0)} / {FormatSeconds(_maxRecordSeconds)}";
         RecordProgress.Value = 0;
+        UpdateCircleIcon();
         UpdateAnswerUi();
     }
 
@@ -1151,6 +1191,7 @@ public partial class AnswerWindow : Window
         }
 
         UpdateRecordingUi();
+        UpdateCircleIcon();
         RecordButton.Content = "● 重新录音";
         RecordButton.Background = (Brush)FindResource("BrandBrush");
         RecordStatusText.Text = "录音完成，正在识别语音...";
