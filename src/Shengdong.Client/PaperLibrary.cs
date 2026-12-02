@@ -170,6 +170,12 @@ public static class PaperLibrary
             }
         }
 
+        // 老作业可能还引用改版前的题号；一个都对不上时退回整卷，避免整份作业打不开。
+        if (questions.Count == 0 && wanted.Count > 0)
+        {
+            return ToDetail(paper, homework, Array.Empty<string>());
+        }
+
         return new HomeworkDetailDto
         {
             Homework = homework,

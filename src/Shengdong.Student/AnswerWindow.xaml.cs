@@ -358,6 +358,8 @@ public partial class AnswerWindow : Window
         UpdateAnswerUi();
         UpdateNavigation();
         UpdateProgress();
+        // 只有最后一题能提交，避免中途交卷跳过题目。
+        SubmitButton.Visibility = _index == _states.Count - 1 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSectionRail();
         StartQuestionTimer(question);
 
@@ -625,6 +627,7 @@ public partial class AnswerWindow : Window
             {
                 LogAudio($"error {ex.GetType().Name}: {ex.Message}");
                 _autoPlayRunning = false;
+                AudioHintText.Text = "语音播放失败，请在系统“语音”设置中安装英语语音后重试。";
                 return;
             }
         }

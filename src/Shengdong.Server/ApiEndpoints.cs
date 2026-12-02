@@ -200,6 +200,11 @@ public static class ApiEndpoints
             }
 
             var count = store.ImportPapers(papers);
+            // 新导入的卷也要有试卷包，否则学生下载不到。
+            if (PaperPackages.Directory != null && store.GetMeta("papers_fingerprint") != null)
+            {
+                PaperPackages.Upsert(PaperPackages.Directory, papers);
+            }
             var total = store.CountQuestions();
             return Results.Ok(new
             {

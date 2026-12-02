@@ -26,9 +26,12 @@ public static class PaperPackages
 
     public static IReadOnlyList<PaperPackageEntry> All { get; private set; } = Array.Empty<PaperPackageEntry>();
 
+    public static string? Directory { get; private set; }
+
     public static void Build(string directory, IReadOnlyList<PaperSeed> papers)
     {
-        Directory.CreateDirectory(directory);
+        Directory = directory;
+        System.IO.Directory.CreateDirectory(directory);
         var list = new List<PaperPackageEntry>();
 
         foreach (var paper in papers)
@@ -113,6 +116,63 @@ public static class PaperPackages
             stream.CopyTo(buffer);
             yield return (name, buffer.ToArray());
         }
+    }
+
+    /// <summary>教师导入新卷后补生成试卷包，不影响已有包。</summary>
+    public static void Upsert(string directory, IReadOnlyList<PaperSeed> papers)
+    {
+        Directory = directory;
+        System.IO.Directory.CreateDirectory(directory);
+        var list = All.ToList();
+
+        foreach (var paper in papers)
+        {
+            var dto = ToPackage(paper);
+            var json = JsonSerializer.Serialize(dto, JsonOptions);
+            var zipPath = Path.Combine(directory, paper.Id + ".zip");
+
+            using (var stream = File.Create(zipPath))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
+            {
+                var entry = zip.CreateEntry("paper.json", CompressionLevel.Optimal);
+                using (var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false)))
+                {
+                    writer.Write(json);
+                }
+
+                foreach (var (name, bytes) in ReadAssets(paper))
+                {
+                    var asset = zip.CreateEntry("assets/" + name, CompressionLevel.Optimal);
+                    using var output = asset.Open();
+                    output.Write(bytes);
+                }
+            }
+
+            var info = new FileInfo(zipPath);
+            using var read = File.OpenRead(zipPath);
+            var hash = Convert.ToHexString(SHA256.HashData(read)).ToLowerInvariant();
+
+            list.RemoveAll(item => string.Equals(item.Info.Id, paper.Id, StringComparison.OrdinalIgnoreCase));
+            list.Add(new PaperPackageEntry
+            {
+                FilePath = zipPath,
+                Info = new PaperPackageInfoDto
+                {
+                    Id = paper.Id,
+                    Code = paper.Code,
+                    Title = paper.Title,
+                    Theme = paper.Theme,
+                    Level = paper.Level,
+                    Duration = paper.Duration,
+                    TotalScore = paper.TotalScore,
+                    QuestionCount = paper.Sections.Sum(section => section.Questions.Count),
+                    Size = info.Length,
+                    Sha256 = hash
+                }
+            });
+        }
+
+        All = list;
     }
 
     public static PaperPackageEntry? Find(string idOrCode)

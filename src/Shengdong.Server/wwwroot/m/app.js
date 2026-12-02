@@ -272,6 +272,10 @@ function flattenPaper(paper, questionIds) {
       });
     }
   }
+  if (!list.length && wanted.size) {
+    // 老作业的题号可能已随题库改版失效，退回整卷。
+    return flattenPaper(paper, []);
+  }
   return list;
 }
 
