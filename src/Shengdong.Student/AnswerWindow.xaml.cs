@@ -642,6 +642,20 @@ public partial class AnswerWindow : Window
         }
     }
 
+    private void AutoStartRecording()
+    {
+        if (_timerQuestion == null || QuestionTypes.IsChoice(_timerQuestion.Type) || _submitted || _recognizing)
+        {
+            return;
+        }
+
+        if (!_recorder.IsRecording)
+        {
+            RecordStatusText.Text = "正在自动录音，请直接开口作答…";
+            StartRecording(silent: true);
+        }
+    }
+
     private void StartQuestionTimer(StudentQuestionDto question)
     {
         _timerQuestion = question;
@@ -680,10 +694,14 @@ public partial class AnswerWindow : Window
         if (!hasIntro)
         {
             StartAutoPlayIfNeeded();
+            if (_timerPhase == "answer")
+            {
+                AutoStartRecording();
+            }
         }
     }
 
-    private void TickTimer()
+    private async void TickTimer()
     {
         if (_timerPaused || _timerQuestion == null || _autoPlayRunning)
         {
@@ -726,11 +744,18 @@ public partial class AnswerWindow : Window
             _timerAnswerPhase = true;
             _timerRemaining = Math.Max(1, _timerQuestion.AnswerSeconds);
             UpdateTimerLabel();
+            AutoStartRecording();
             return;
         }
 
-        // 时间到统一自动进入下一题（选择题也不再等学生点按钮）。
+        // 时间到：口语题先停止录音（识别完再自动跳），其余直接跳。
         _examTimer.Stop();
+        if (_recorder.IsRecording)
+        {
+            await StopRecordingAsync();
+            return;
+        }
+
         if (_index < _states.Count - 1)
         {
             AutoAdvance(200);
@@ -1021,7 +1046,7 @@ public partial class AnswerWindow : Window
         StartRecording();
     }
 
-    private void StartRecording()
+    private void StartRecording(bool silent = false)
     {
         var state = Current;
         if (state == null)
@@ -1034,8 +1059,15 @@ public partial class AnswerWindow : Window
 
         if (!AudioRecorder.HasMicrophone)
         {
-            MessageBox.Show(this, "未检测到麦克风。你可以在“识别文本”框中直接输入作答内容。",
-                "声动 · 学生端", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!silent)
+            {
+                MessageBox.Show(this, "未检测到麦克风，请插好耳麦后重新进入本题。",
+                    "声动 · 学生端", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                RecordStatusText.Text = "未检测到麦克风，无法自动录音。";
+            }
             return;
         }
 
