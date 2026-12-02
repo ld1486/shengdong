@@ -51,6 +51,7 @@ public partial class AnswerWindow : Window
     private bool _recognizing;
     private CancellationTokenSource? _autoPlayCts;
     private bool _autoPlayStarted;
+    private bool _autoPlayRunning;
     private bool _closed;
     private bool _forceClose;
     private string _playLabel = "播放";
@@ -548,6 +549,20 @@ public partial class AnswerWindow : Window
         }
     }
 
+    private static void LogAudio(string message)
+    {
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Path.GetTempPath(), "sd-audio.log"),
+                $"{DateTime.Now:HH:mm:ss} {message}\n");
+        }
+        catch
+        {
+            // 日志失败不影响作答。
+        }
+    }
+
     private void StartAutoPlayIfNeeded()
     {
         if (_autoPlayStarted || _timerQuestion == null || !QuestionTypes.IsChoice(_timerQuestion.Type))
@@ -556,6 +571,7 @@ public partial class AnswerWindow : Window
         }
 
         _autoPlayStarted = true;
+        LogAudio($"start type={_timerQuestion.Type} index={_index}");
         AutoPlayListening();
     }
 
@@ -576,6 +592,8 @@ public partial class AnswerWindow : Window
         _autoPlayCts?.Cancel();
         var cts = new CancellationTokenSource();
         _autoPlayCts = cts;
+        _autoPlayRunning = true;
+        UpdateTimerLabel();
 
         for (var round = 0; round < 3 && !cts.IsCancellationRequested; round++)
         {
@@ -593,16 +611,34 @@ public partial class AnswerWindow : Window
 
             try
             {
+                LogAudio($"round {round + 1} begin len={text.Length}");
                 await SpeechService.SpeakAsync(text, cts.Token, AppServices.SpeechRate);
+                LogAudio($"round {round + 1} end");
             }
             catch (OperationCanceledException)
             {
+                LogAudio("cancelled");
+                _autoPlayRunning = false;
                 return;
             }
-            catch
+            catch (Exception ex)
             {
+                LogAudio($"error {ex.GetType().Name}: {ex.Message}");
+                _autoPlayRunning = false;
                 return;
             }
+        }
+
+        _autoPlayRunning = false;
+        if (!cts.IsCancellationRequested && _timerQuestion != null)
+        {
+            // 三遍听完再给准备和作答时间。
+            _timerPhase = _timerQuestion.PrepSeconds > 0 ? "prep" : "answer";
+            _timerAnswerPhase = _timerPhase == "answer";
+            _timerRemaining = _timerPhase == "prep"
+                ? Math.Max(1, _timerQuestion.PrepSeconds)
+                : Math.Max(1, _timerQuestion.AnswerSeconds);
+            UpdateTimerLabel();
         }
     }
 
@@ -611,6 +647,7 @@ public partial class AnswerWindow : Window
         _timerQuestion = question;
         _timerPaused = false;
         _autoPlayStarted = false;
+        _autoPlayRunning = false;
         _autoPlayCts?.Cancel();
         _autoPlayCts = null;
 
@@ -648,8 +685,12 @@ public partial class AnswerWindow : Window
 
     private void TickTimer()
     {
-        if (_timerPaused || _timerQuestion == null)
+        if (_timerPaused || _timerQuestion == null || _autoPlayRunning)
         {
+            if (_autoPlayRunning)
+            {
+                UpdateTimerLabel();
+            }
             return;
         }
 
@@ -688,17 +729,11 @@ public partial class AnswerWindow : Window
             return;
         }
 
-        // 口语题到点自动进入下一题；选择题停在 0，留给学生自己翻页。
+        // 时间到统一自动进入下一题（选择题也不再等学生点按钮）。
         _examTimer.Stop();
-        if (QuestionTypes.IsChoice(_timerQuestion.Type))
-        {
-            TimerText.Text = "时间到 · 点“下一步”继续";
-            return;
-        }
-
         if (_index < _states.Count - 1)
         {
-            GoTo(_index + 1);
+            AutoAdvance(200);
         }
         else
         {
@@ -708,6 +743,12 @@ public partial class AnswerWindow : Window
 
     private void UpdateTimerLabel()
     {
+        if (_autoPlayRunning)
+        {
+            TimerText.Text = "听语音…";
+            return;
+        }
+
         var type = _timerQuestion?.Type ?? "";
         var prefix = _timerPhase switch
         {
