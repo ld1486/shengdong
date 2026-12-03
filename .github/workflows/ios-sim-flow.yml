@@ -1,0 +1,90 @@
+name: iOS Simulator Flow
+
+# 没有 Mac / iPhone 时，用云端模拟器把「连服务器 → 登录 → 进页面」跑一遍并截图。
+on:
+  workflow_dispatch:
+
+jobs:
+  flow:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build server
+        run: dotnet build src/Shengdong.Server -c Debug
+
+      - name: Start server
+        run: |
+          nohup dotnet run --no-build --project src/Shengdong.Server --urls http://0.0.0.0:5180 > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -m 3 http://127.0.0.1:5180/ || true)
+            if [ "$code" = "200" ]; then echo "server ready"; break; fi
+            sleep 3
+          done
+          echo "--- server.log ---"
+          tail -15 server.log
+
+      - name: Register test student
+        run: |
+          RESP=$(curl -s -X POST http://127.0.0.1:5180/api/auth/register \
+            -H 'Content-Type: application/json' \
+            -d '{"phone":"13800000001","name":"测试学生","password":"123456","role":"student"}')
+          echo "$RESP" | head -c 300
+          TOKEN=$(echo "$RESP" | python3 -c "import json,sys;print(json.load(sys.stdin)['token'])")
+          echo "token len=${#TOKEN}"
+          echo "SD_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate and build for simulator
+        run: |
+          cd ios
+          xcodegen generate
+          xcodebuild \
+            -project Shengdong.xcodeproj \
+            -scheme Shengdong \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Launch and capture
+        run: |
+          UDID=$(xcrun simctl list devices available -j \
+            | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for v in d.values() for x in v if 'iPhone' in x['name']))")
+          echo "device $UDID"
+
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+          APP=ios/build/Build/Products/Debug-iphonesimulator/Shengdong.app
+          xcrun simctl install "$UDID" "$APP"
+
+          # 启动参数直接落到 UserDefaults，不用在模拟器里手输服务器地址和账号
+          xcrun simctl launch "$UDID" cn.shengdong.app \
+            -server_url "http://127.0.0.1:5180" \
+            -sd_token "$SD_TOKEN" \
+            -sd_tab "practice"
+
+          sleep 15
+          xcrun simctl io "$UDID" screenshot 01-practice.png
+          sleep 6
+          xcrun simctl io "$UDID" screenshot 02-practice.png
+
+          echo "--- server access log ---"
+          tail -20 server.log
+          ls -la *.png
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-screenshots
+          path: "*.png"

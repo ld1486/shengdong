@@ -18,6 +18,13 @@ final class MainViewController: UIViewController {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(self, name: "shengdong")
+        // 自动化调试：用启动参数 -sd_token 直接带上登录态，省去在模拟器里手打账号。
+        // token 只有十六进制字符，直接拼进脚本是安全的。
+        if let token = UserDefaults.standard.string(forKey: "sd_token"), !token.isEmpty {
+            let script = "try{localStorage.setItem('sd_token','\(token)');}catch(e){}"
+            config.userContentController.addUserScript(
+                WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         let view = WKWebView(frame: .zero, configuration: config)
         view.navigationDelegate = self
         view.uiDelegate = self
@@ -181,7 +188,10 @@ final class MainViewController: UIViewController {
     // MARK: - 服务器
 
     private func load(_ base: String) {
-        guard let url = URL(string: base + "/m/") else { return }
+        // 调试：启动参数 -sd_tab 可直接落到某个页签，方便无 UI 操作时截图验证。
+        let tab = UserDefaults.standard.string(forKey: "sd_tab") ?? ""
+        let suffix = tab.isEmpty ? "/m/" : "/m/?tab=\(tab)"
+        guard let url = URL(string: base + suffix) else { return }
         errorView.isHidden = true
         emptyView.isHidden = true
         progress.isHidden = false
