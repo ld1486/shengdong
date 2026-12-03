@@ -187,7 +187,8 @@ async function unzip(buffer) {
       files.set(name, new Blob([data]));
     } else if (method === 8) {
       if (typeof DecompressionStream === 'undefined') {
-        throw new Error('当前浏览器不支持解压试卷，请更新 Android System WebView。');
+        // 安卓要 Chrome 80+，iOS 要 16.4+；老系统只能做不带试卷包的单题练习。
+        throw new Error('当前系统版本不支持解压试卷，请升级系统后重试。');
       }
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
       files.set(name, new Blob([await new Response(stream).arrayBuffer()]));
