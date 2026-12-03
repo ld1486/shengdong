@@ -4,7 +4,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  ping:
+  linux:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "actions-ok"
+      - run: echo "linux-ok"
+
+  mac:
+    runs-on: macos-14
+    steps:
+      - run: echo "mac-ok"
