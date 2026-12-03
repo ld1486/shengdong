@@ -3,9 +3,11 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
+using Microsoft.Extensions.Caching.Memory;
 using Shengdong.Server;
 using Shengdong.Shared;
 
@@ -28,6 +30,8 @@ builder.Services.Configure<BrotliCompressionProviderOptions>(
     options => options.Level = CompressionLevel.Fastest);
 builder.Services.Configure<GzipCompressionProviderOptions>(
     options => options.Level = CompressionLevel.Fastest);
+// 会话令牌短时缓存：避免每个请求都查一次数据库，登出时主动失效。
+builder.Services.AddMemoryCache();
 
 var listenUrl = builder.Configuration["Urls"] ?? "http://0.0.0.0:5180";
 builder.WebHost.UseUrls(listenUrl);
@@ -61,11 +65,29 @@ var store = new DataStore(databasePath);
 var papers = SeedLoader.LoadPapers();
 var papersUpdated = store.ImportPapersIfChanged(papers, SeedLoader.Fingerprint());
 
-// 每次启动重建试卷包：服务器只对外给名称，题目内容放在 zip 里下载。
+// 题库未变（fingerprint 一致）时跳过重新打包，直接复用已有 zip 的大小与校验和。
 var dataDirectory = Path.GetDirectoryName(databasePath) ?? AppContext.BaseDirectory;
-PaperPackages.Build(Path.Combine(dataDirectory, "packages"), papers);
+PaperPackages.Build(Path.Combine(dataDirectory, "packages"), papers, rebuild: papersUpdated);
 
 var app = builder.Build();
+
+// 统一异常处理：未捕获异常返回 JSON，而不是裸 500 或空响应。
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
+        var statusCode = error is BadHttpRequestException badRequest
+            ? badRequest.StatusCode
+            : StatusCodes.Status500InternalServerError;
+        var message = statusCode == StatusCodes.Status500InternalServerError
+            ? "服务器内部错误，请稍后重试。"
+            : "请求格式不正确。";
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = "application/json; charset=utf-8";
+        await context.Response.WriteAsJsonAsync(new ApiError { Message = message });
+    });
+});
 
 app.UseResponseCompression();
 var contentTypeProvider = new FileExtensionContentTypeProvider();
@@ -105,7 +127,20 @@ app.Use(async (context, next) =>
         var token = header[7..].Trim();
         if (token.Length > 0)
         {
-            var user = store.GetUserByToken(token);
+            var cache = context.RequestServices.GetRequiredService<IMemoryCache>();
+            if (!cache.TryGetValue(token, out UserRecord? user))
+            {
+                user = store.GetUserByToken(token);
+                if (user != null)
+                {
+                    cache.Set(token, user, new MemoryCacheEntryOptions
+                    {
+                        SlidingExpiration = TimeSpan.FromMinutes(5),
+                        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30)
+                    });
+                }
+            }
+
             if (user != null)
             {
                 context.Items[AuthExtensions.UserItemKey] = user;

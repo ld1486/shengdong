@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Caching.Memory;
 using Shengdong.Shared;
 
 namespace Shengdong.Server;
@@ -37,8 +38,13 @@ public static class ApiEndpoints
 
     private static void MapAuth(WebApplication app, DataStore store, IConfiguration config)
     {
-        app.MapPost("/api/auth/register", (RegisterRequest request) =>
+        app.MapPost("/api/auth/register", (RegisterRequest? request) =>
         {
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var phone = (request.Phone ?? "").Trim();
             var name = (request.Name ?? "").Trim();
             var password = request.Password ?? "";
@@ -89,8 +95,13 @@ public static class ApiEndpoints
             return Results.Ok(new AuthResponse { Token = token, User = user.ToDto() });
         });
 
-        app.MapPost("/api/auth/login", (LoginRequest request) =>
+        app.MapPost("/api/auth/login", (LoginRequest? request) =>
         {
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var phone = (request.Phone ?? "").Trim();
             var password = request.Password ?? "";
             var throttleKey = phone.Length > 0 ? phone : "unknown";
@@ -119,6 +130,8 @@ public static class ApiEndpoints
             if (!string.IsNullOrWhiteSpace(token))
             {
                 store.DeleteSession(token);
+                // 让会话令牌缓存立即失效，登出后旧令牌不再通过缓存认证。
+                context.RequestServices.GetRequiredService<IMemoryCache>().Remove(token);
             }
 
             return Results.Ok(new { message = "已退出登录。" });
@@ -217,9 +230,14 @@ public static class ApiEndpoints
 
     private static void MapClasses(WebApplication app, DataStore store)
     {
-        app.MapPost("/api/classes", (CreateClassRequest request, HttpContext context) =>
+        app.MapPost("/api/classes", (CreateClassRequest? request, HttpContext context) =>
         {
             var user = context.GetRequiredUser();
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var name = (request.Name ?? "").Trim();
             if (name.Length is < 1 or > 40)
             {
@@ -235,9 +253,14 @@ public static class ApiEndpoints
             return Results.Ok(store.GetClassesForUser(context.GetRequiredUser()));
         }).RequireAuth();
 
-        app.MapPost("/api/classes/join", (JoinClassRequest request, HttpContext context) =>
+        app.MapPost("/api/classes/join", (JoinClassRequest? request, HttpContext context) =>
         {
             var user = context.GetRequiredUser();
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var code = (request.JoinCode ?? "").Trim().ToUpperInvariant();
             if (code.Length == 0)
             {
@@ -268,9 +291,14 @@ public static class ApiEndpoints
 
     private static void MapHomework(WebApplication app, DataStore store)
     {
-        app.MapPost("/api/homework", (CreateHomeworkRequest request, HttpContext context) =>
+        app.MapPost("/api/homework", (CreateHomeworkRequest? request, HttpContext context) =>
         {
             var user = context.GetRequiredUser();
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             if (!store.IsTeacherOfClass(request.ClassId, user.Id))
             {
                 return Forbidden("没有权限给该班级布置作业。");
@@ -367,9 +395,14 @@ public static class ApiEndpoints
             });
         }).RequireAuth();
 
-        app.MapPost("/api/homework/{homeworkId:int}/submit", (int homeworkId, SubmitHomeworkRequest request, HttpContext context) =>
+        app.MapPost("/api/homework/{homeworkId:int}/submit", (int homeworkId, SubmitHomeworkRequest? request, HttpContext context) =>
         {
             var user = context.GetRequiredUser();
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var homework = store.GetHomeworkRecord(homeworkId);
             if (homework == null)
             {
@@ -498,8 +531,13 @@ public static class ApiEndpoints
             return Results.Ok(store.GetPracticeCatalog());
         }).RequireRole(Roles.Student, "只有学生可以进行专项练习。");
 
-        app.MapPost("/api/practice/start", (StartPracticeRequest request) =>
+        app.MapPost("/api/practice/start", (StartPracticeRequest? request) =>
         {
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var session = store.GetPracticeSession(request.PaperId ?? "", request.Type);
             if (session == null)
             {
@@ -519,9 +557,14 @@ public static class ApiEndpoints
             });
         }).RequireRole(Roles.Student, "只有学生可以进行专项练习。");
 
-        app.MapPost("/api/practice/submit", (SubmitPracticeRequest request, HttpContext context) =>
+        app.MapPost("/api/practice/submit", (SubmitPracticeRequest? request, HttpContext context) =>
         {
             var user = context.GetRequiredUser();
+            if (request is null)
+            {
+                return Error("请求内容不能为空。");
+            }
+
             var session = store.GetPracticeSession(request.PaperId ?? "", request.Type);
             if (session == null)
             {

@@ -255,7 +255,7 @@ public sealed partial class DataStore
             return false;
         }
 
-        ImportPapers(papers);
+        ImportPapers(papers, removeStale: true);
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
         SetMeta(connection, transaction, "papers_fingerprint", fingerprint);
@@ -304,7 +304,7 @@ public sealed partial class DataStore
         ImportPapers(papers);
     }
 
-    public int ImportPapers(IReadOnlyList<PaperSeed> papers)
+    public int ImportPapers(IReadOnlyList<PaperSeed> papers, bool removeStale = false)
     {
         var sortOrder = 0;
         var questions = new List<Question>();
@@ -359,8 +359,43 @@ public sealed partial class DataStore
             UpsertQuestion(connection, transaction, question);
         }
 
+        // 全量导入（启动时）顺带清理内置试卷里已被移除的题目；
+        // 只处理本次内置试卷的 paper_id，且跳过已被作业引用的题，绝不触碰教师导入的自定义卷。
+        if (removeStale && questions.Count > 0)
+        {
+            DeleteStaleQuestions(connection, transaction, questions);
+        }
+
         transaction.Commit();
         return questions.Count;
+    }
+
+    private static void DeleteStaleQuestions(SqliteConnection connection, SqliteTransaction transaction, IReadOnlyList<Question> questions)
+    {
+        var paperIds = questions.Select(question => question.PaperId).Distinct().ToList();
+        var questionIds = questions.Select(question => question.Id).Distinct().ToList();
+        var paperParams = string.Join(",", paperIds.Select((_, i) => $"$p{i}"));
+        var idParams = string.Join(",", questionIds.Select((_, i) => $"$q{i}"));
+
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            DELETE FROM questions
+            WHERE paper_id IN ({paperParams})
+              AND id NOT IN ({idParams})
+              AND NOT EXISTS (SELECT 1 FROM homework_questions hq WHERE hq.question_id = questions.id)
+            """;
+        for (var i = 0; i < paperIds.Count; i++)
+        {
+            command.Parameters.AddWithValue($"$p{i}", paperIds[i]);
+        }
+
+        for (var i = 0; i < questionIds.Count; i++)
+        {
+            command.Parameters.AddWithValue($"$q{i}", questionIds[i]);
+        }
+
+        command.ExecuteNonQuery();
     }
 
     private static void UpsertQuestion(SqliteConnection connection, SqliteTransaction transaction, Question question)

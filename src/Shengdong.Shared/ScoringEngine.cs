@@ -4,6 +4,90 @@ namespace Shengdong.Shared;
 
 public static class ScoringEngine
 {
+    // ------------------------------------------------------------------
+    // 评分权重与阈值集中在此，便于按年级 / 题型 / 考试要求统一调优。
+    // 修改这里即可全局生效，不用到各评分方法里翻魔法数字。
+    // ------------------------------------------------------------------
+
+    // 朗读题（read / imitate）综合分权重
+    private const double ReadAccuracyWeight = 0.5;
+    private const double ReadCompletenessWeight = 0.18;
+    private const double ReadFluencyWeight = 0.2;
+    private const double ReadPronunciationWeight = 0.12;
+
+    // 短答 / 情景题（short / situational / 其它非话题题）各维度权重
+    private const double ShortCoverageWeight = 44;
+    private const double ShortRelevanceWeight = 16;
+    private const double ShortCompletenessWeight = 14;
+    private const double ShortFluencyWeight = 20;
+    private const double ShortStructureWeight = 6;
+    private const double ShortAccuracyCoverageWeight = 65;
+    private const double ShortAccuracyRelevanceWeight = 35;
+    private const double ShortPronunciationBase = 70;
+    private const double ShortPronunciationConfidenceWeight = 0.22;
+    private const double ShortPronunciationCoverageWeight = 8;
+    private const int ShortTargetWords = 9;
+
+    // 话题表达题（topic / describe）各维度权重
+    private const double TopicCoverageWeight = 32;
+    private const double TopicCompletenessWeight = 24;
+    private const double TopicFluencyWeight = 22;
+    private const double TopicStructureWeight = 12;
+    private const double TopicAccuracyWeight = 10;
+    private const double TopicAccuracyCoverageWeight = 55;
+    private const double TopicAccuracyRelevanceWeight = 25;
+    private const double TopicAccuracyVarietyWeight = 20; // 原 variety * 100 * 0.2
+    private const double TopicPronunciationBase = 68;
+    private const double TopicPronunciationConfidenceWeight = 0.24;
+    private const double TopicPronunciationCoverageWeight = 8;
+    private const int TopicTargetWords = 58;
+
+    // 结构分（句数 / 连接词）
+    private const double TopicStructureSentenceWeight = 14;
+    private const double TopicStructureConnectorWeight = 10;
+    private const double TopicStructureBase = 20;
+    private const double ShortStructureSentenceWeight = 6;
+    private const double ShortStructureConnectorWeight = 8;
+    private const double ShortStructureBase = 55;
+
+    // 语速（wpm）评分
+    private const double DefaultTargetWpm = 120;
+    private const double DefaultTolerance = 36;
+    private const double ShortTargetWpm = 112;
+    private const double ShortTolerance = 34;
+    private const double TopicTargetWpm = 118;
+    private const double TopicTolerance = 40;
+    private const double SpeedInBandWeight = 8;
+    private const double SpeedBelowBase = 60;
+    private const double SpeedBelowWeight = 0.65;
+    private const double SpeedAboveBase = 92;
+    private const double SpeedAboveWeight = 0.55;
+    private const double SpeedNoData = 28;
+
+    // 流利度
+    private const double MinDurationForWpm = 0.5;
+    private const double FluencyActiveWeight = 120;
+    private const double FluencySpeedMixWeight = 0.7;
+    private const double FluencyActiveMixWeight = 0.3;
+    private const double FluencyEmptyCap = 30;
+
+    // 置信度 / 发音
+    private const double ConfidenceThreshold = 0.12;
+    private const double ConfidenceDefault = 82;
+    private const double PronunciationAccuracyWeight = 0.78;
+    private const double PronunciationConfidenceWeight = 0.22;
+
+    // 空作答（无转写）兜底
+    private const double TooShortThresholdSeconds = 1.2;
+    private const double EmptyFluencyDefaultActive = 0.5;
+    private const double EmptyFluencyActiveWeight = 75;
+    private const double EmptyCompletenessMinDuration = 12;
+    private const double EmptyCompletenessAnswerRatio = 0.55;
+    private const double EmptyCompletenessWeight = 55;
+
+    // 语音活跃度阈值
+    private const double ActiveLevelThreshold = 0.055;
+
     private static readonly HashSet<string> StopWords = new(StringComparer.Ordinal)
     {
         "a", "an", "the", "and", "or", "but", "so", "to", "of", "in", "on", "at", "for",
@@ -151,7 +235,8 @@ public static class ScoringEngine
         var completeness = Clamp(actualWords.Count / (double)Math.Max(1, expectedWords.Count) * 100, 0, 100);
         var fluency = FluencyScore(answer, transcript, "read");
         var pronunciation = PronunciationScore(answer, wordAccuracy);
-        var composite = wordAccuracy * 0.5 + completeness * 0.18 + fluency.Score * 0.2 + pronunciation * 0.12;
+        var composite = wordAccuracy * ReadAccuracyWeight + completeness * ReadCompletenessWeight
+            + fluency.Score * ReadFluencyWeight + pronunciation * ReadPronunciationWeight;
         var missingWords = MissingWordSamples(question.Passage, transcript);
 
         var metrics = new SpeakingMetrics
@@ -207,12 +292,12 @@ public static class ScoringEngine
         var relevance = OverlapRatio(question.SampleAnswer ?? "", transcript);
         var fluency = FluencyScore(answer, transcript, isTopic ? "topic" : question.Type);
         var confidence = ConfidenceScore(answer);
-        var targetWords = isTopic ? 58 : 9;
+        var targetWords = isTopic ? TopicTargetWords : ShortTargetWords;
         var completeness = Clamp(actualWords.Count / (double)targetWords * 100, 0, 100);
         var variety = LexicalVariety(transcript);
         var structure = isTopic
-            ? Clamp(SentenceCount(transcript) * 14 + ConnectorCount(transcript) * 10 + 20, 20, 100)
-            : Clamp(55 + ConnectorCount(transcript) * 8 + Math.Min(SentenceCount(transcript), 3) * 6, 45, 100);
+            ? Clamp(SentenceCount(transcript) * TopicStructureSentenceWeight + ConnectorCount(transcript) * TopicStructureConnectorWeight + TopicStructureBase, 20, 100)
+            : Clamp(ShortStructureBase + ConnectorCount(transcript) * ShortStructureConnectorWeight + Math.Min(SentenceCount(transcript), 3) * ShortStructureSentenceWeight, 45, 100);
 
         double accuracy;
         double pronunciation;
@@ -220,15 +305,15 @@ public static class ScoringEngine
 
         if (isTopic)
         {
-            accuracy = coverage.Ratio * 55 + relevance * 25 + variety * 100 * 0.2;
-            pronunciation = Clamp(68 + confidence * 0.24 + coverage.Ratio * 8, 0, 100);
-            composite = coverage.Ratio * 32 + completeness * 24 + fluency.Score * 22 + structure * 12 + accuracy * 10;
+            accuracy = coverage.Ratio * TopicAccuracyCoverageWeight + relevance * TopicAccuracyRelevanceWeight + variety * TopicAccuracyVarietyWeight;
+            pronunciation = Clamp(TopicPronunciationBase + confidence * TopicPronunciationConfidenceWeight + coverage.Ratio * TopicPronunciationCoverageWeight, 0, 100);
+            composite = coverage.Ratio * TopicCoverageWeight + completeness * TopicCompletenessWeight + fluency.Score * TopicFluencyWeight + structure * TopicStructureWeight + accuracy * TopicAccuracyWeight;
         }
         else
         {
-            accuracy = coverage.Ratio * 65 + relevance * 35;
-            pronunciation = Clamp(70 + confidence * 0.22 + coverage.Ratio * 8, 0, 100);
-            composite = coverage.Ratio * 44 + relevance * 16 + completeness * 14 + fluency.Score * 20 + structure * 6;
+            accuracy = coverage.Ratio * ShortAccuracyCoverageWeight + relevance * ShortAccuracyRelevanceWeight;
+            pronunciation = Clamp(ShortPronunciationBase + confidence * ShortPronunciationConfidenceWeight + coverage.Ratio * ShortPronunciationCoverageWeight, 0, 100);
+            composite = coverage.Ratio * ShortCoverageWeight + relevance * ShortRelevanceWeight + completeness * ShortCompletenessWeight + fluency.Score * ShortFluencyWeight + structure * ShortStructureWeight;
         }
 
         var metrics = new SpeakingMetrics
@@ -277,14 +362,14 @@ public static class ScoringEngine
     private static ItemResultDto EmptyResult(Question question, AnswerInput answer)
     {
         var durationSec = Math.Max(0, answer.DurationMs / 1000.0);
-        var isTooShort = durationSec < 1.2;
+        var isTooShort = durationSec < TooShortThresholdSeconds;
         var active = ActiveRatio(answer);
         var fluency = isTooShort
             ? 0
-            : Clamp(Math.Round((active ?? 0.5) * 75), 0, 72);
+            : Clamp(Math.Round((active ?? EmptyFluencyDefaultActive) * EmptyFluencyActiveWeight), 0, 72);
         var completeness = isTooShort
             ? 0
-            : Clamp(Math.Round(durationSec / Math.Max(12, question.AnswerSeconds * 0.55) * 55), 0, 60);
+            : Clamp(Math.Round(durationSec / Math.Max(EmptyCompletenessMinDuration, question.AnswerSeconds * EmptyCompletenessAnswerRatio) * EmptyCompletenessWeight), 0, 60);
         var feedback = isTooShort
             ? "作答时间过短，没有形成有效录音。请重新作答，并在提示音后开始说话。"
             : "没有获取到可用的语音转写。录音已保存，但本题无法进行内容评分。建议检查麦克风和英语语音识别引擎后重试。";
@@ -464,31 +549,31 @@ public static class ScoringEngine
     {
         if (double.IsNaN(wpm) || double.IsInfinity(wpm) || wpm <= 0)
         {
-            return 28;
+            return SpeedNoData;
         }
 
-        var target = 120.0;
-        var tolerance = 36.0;
+        var target = DefaultTargetWpm;
+        var tolerance = DefaultTolerance;
         if (taskType is "short" or "situational")
         {
-            target = 112;
-            tolerance = 34;
+            target = ShortTargetWpm;
+            tolerance = ShortTolerance;
         }
         else if (taskType == "topic")
         {
-            target = 118;
-            tolerance = 40;
+            target = TopicTargetWpm;
+            tolerance = TopicTolerance;
         }
 
         var distance = Math.Abs(wpm - target);
         if (distance <= tolerance)
         {
-            return 100 - distance / tolerance * 8;
+            return 100 - distance / tolerance * SpeedInBandWeight;
         }
 
         return wpm < target - tolerance
-            ? Clamp(60 - (target - tolerance - wpm) * 0.65, 32, 92)
-            : Clamp(92 - (wpm - target - tolerance) * 0.55, 38, 92);
+            ? Clamp(SpeedBelowBase - (target - tolerance - wpm) * SpeedBelowWeight, 32, 92)
+            : Clamp(SpeedAboveBase - (wpm - target - tolerance) * SpeedAboveWeight, 38, 92);
     }
 
     private static double? ActiveRatio(AnswerInput answer)
@@ -499,26 +584,26 @@ public static class ScoringEngine
             return null;
         }
 
-        var active = levels.Count(level => level > 0.055);
+        var active = levels.Count(level => level > ActiveLevelThreshold);
         return active / (double)levels.Count;
     }
 
     private static FluencyResult FluencyScore(AnswerInput answer, string transcript, string taskType)
     {
         var wordCount = Words(transcript).Count;
-        var durationSec = Math.Max(0.5, answer.DurationMs / 1000.0);
+        var durationSec = Math.Max(MinDurationForWpm, answer.DurationMs / 1000.0);
         var wpm = wordCount / durationSec * 60;
         var score = SpeedScore(wpm, taskType);
         var active = ActiveRatio(answer);
         if (active.HasValue)
         {
-            var activeScore = Clamp(active.Value * 120, 42, 100);
-            score = score * 0.7 + activeScore * 0.3;
+            var activeScore = Clamp(active.Value * FluencyActiveWeight, 42, 100);
+            score = score * FluencySpeedMixWeight + activeScore * FluencyActiveMixWeight;
         }
 
         if (wordCount == 0)
         {
-            score = Math.Min(score, 30);
+            score = Math.Min(score, FluencyEmptyCap);
         }
 
         return new FluencyResult
@@ -530,13 +615,13 @@ public static class ScoringEngine
 
     private static double ConfidenceScore(AnswerInput answer)
     {
-        return answer.Confidence > 0.12 ? Clamp(answer.Confidence * 100, 0, 100) : 82;
+        return answer.Confidence > ConfidenceThreshold ? Clamp(answer.Confidence * 100, 0, 100) : ConfidenceDefault;
     }
 
     private static double PronunciationScore(AnswerInput answer, double accuracy)
     {
         var confidence = ConfidenceScore(answer);
-        return Clamp(Math.Round(accuracy * 0.78 + confidence * 0.22), 0, 100);
+        return Clamp(Math.Round(accuracy * PronunciationAccuracyWeight + confidence * PronunciationConfidenceWeight), 0, 100);
     }
 
     private static int SentenceCount(string? text)

@@ -28,7 +28,11 @@ public static class PaperPackages
 
     public static string? Directory { get; private set; }
 
-    public static void Build(string directory, IReadOnlyList<PaperSeed> papers)
+    /// <summary>
+    /// 生成全部试卷包。<paramref name="rebuild"/> 为 false 时，题库未变、zip 已存在就直接复用，
+    /// 只读取大小与 SHA-256，避免每次重启都重新打包写盘。
+    /// </summary>
+    public static void Build(string directory, IReadOnlyList<PaperSeed> papers, bool rebuild)
     {
         Directory = directory;
         System.IO.Directory.CreateDirectory(directory);
@@ -36,9 +40,23 @@ public static class PaperPackages
 
         foreach (var paper in papers)
         {
+            var zipPath = Path.Combine(directory, paper.Id + ".zip");
+
+            if (!rebuild && File.Exists(zipPath))
+            {
+                var existing = new FileInfo(zipPath);
+                using var read = File.OpenRead(zipPath);
+                var hash = Convert.ToHexString(SHA256.HashData(read)).ToLowerInvariant();
+                list.Add(new PaperPackageEntry
+                {
+                    FilePath = zipPath,
+                    Info = BuildInfo(paper, existing.Length, hash)
+                });
+                continue;
+            }
+
             var dto = ToPackage(paper);
             var json = JsonSerializer.Serialize(dto, JsonOptions);
-            var zipPath = Path.Combine(directory, paper.Id + ".zip");
 
             using (var stream = File.Create(zipPath))
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
@@ -59,29 +77,34 @@ public static class PaperPackages
             }
 
             var info = new FileInfo(zipPath);
-            using var read = File.OpenRead(zipPath);
-            var hash = Convert.ToHexString(SHA256.HashData(read)).ToLowerInvariant();
+            using var readBack = File.OpenRead(zipPath);
+            var newHash = Convert.ToHexString(SHA256.HashData(readBack)).ToLowerInvariant();
 
             list.Add(new PaperPackageEntry
             {
                 FilePath = zipPath,
-                Info = new PaperPackageInfoDto
-                {
-                    Id = paper.Id,
-                    Code = paper.Code,
-                    Title = paper.Title,
-                    Theme = paper.Theme,
-                    Level = paper.Level,
-                    Duration = paper.Duration,
-                    TotalScore = paper.TotalScore,
-                    QuestionCount = paper.Sections.Sum(section => section.Questions.Count),
-                    Size = info.Length,
-                    Sha256 = hash
-                }
+                Info = BuildInfo(paper, info.Length, newHash)
             });
         }
 
         All = list;
+    }
+
+    private static PaperPackageInfoDto BuildInfo(PaperSeed paper, long size, string sha256)
+    {
+        return new PaperPackageInfoDto
+        {
+            Id = paper.Id,
+            Code = paper.Code,
+            Title = paper.Title,
+            Theme = paper.Theme,
+            Level = paper.Level,
+            Duration = paper.Duration,
+            TotalScore = paper.TotalScore,
+            QuestionCount = paper.Sections.Sum(section => section.Questions.Count),
+            Size = size,
+            Sha256 = sha256
+        };
     }
 
     /// <summary>把试卷引用到的 assets/xxx.png 从嵌入资源里取出（多套卷可以共用同一批图片）。</summary>
@@ -156,19 +179,7 @@ public static class PaperPackages
             list.Add(new PaperPackageEntry
             {
                 FilePath = zipPath,
-                Info = new PaperPackageInfoDto
-                {
-                    Id = paper.Id,
-                    Code = paper.Code,
-                    Title = paper.Title,
-                    Theme = paper.Theme,
-                    Level = paper.Level,
-                    Duration = paper.Duration,
-                    TotalScore = paper.TotalScore,
-                    QuestionCount = paper.Sections.Sum(section => section.Questions.Count),
-                    Size = info.Length,
-                    Sha256 = hash
-                }
+                Info = BuildInfo(paper, info.Length, hash)
             });
         }
 
