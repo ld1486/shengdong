@@ -173,6 +173,9 @@ final class MainViewController: UIViewController {
         speech.onError = { [weak self] message in
             self?.eval("window.__sdSpeechError&&window.__sdSpeechError(\(Self.jsString(message)))")
         }
+        speech.onState = { [weak self] message in
+            self?.eval("window.__sdSpeechState&&window.__sdSpeechState(\(Self.jsString(message)))")
+        }
     }
 
     // MARK: - 服务器
@@ -313,6 +316,10 @@ extension MainViewController: WKScriptMessageHandler {
             speech.stopSpeaking()
         case "startSpeech":
             speech.start()
+        case "stopSpeech":
+            speech.stop()
+        case "prepareSpeech":
+            speech.prepare()
         case "settings":
             promptServer()
         default:

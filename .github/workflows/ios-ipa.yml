@@ -5,6 +5,11 @@ name: Build iOS IPA
 
 on:
   workflow_dispatch:
+  # ios 目录一改就自动出一版，省得每次手动点。
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-ipa.yml"
 
 jobs:
   build:

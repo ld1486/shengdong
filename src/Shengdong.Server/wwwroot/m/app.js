@@ -1236,6 +1236,8 @@ function nativeBridge() {
     speak: (text, rate) => post({ action: 'speak', text, rate }),
     stopSpeak: () => post({ action: 'stopSpeak' }),
     startSpeech: () => post({ action: 'startSpeech' }),
+    stopSpeech: () => post({ action: 'stopSpeech' }),
+    prepareSpeech: () => post({ action: 'prepareSpeech' }),
     openServerSettings: () => post({ action: 'settings' })
   };
 }
