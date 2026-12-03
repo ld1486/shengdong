@@ -71,15 +71,25 @@ jobs:
           # 模拟器没有点击能力，用 -sd_script 注入一段 JS 替我们点「开始整套」
           cat > /tmp/click.js <<'JS'
           (function () {
+            if (window.__sdClicked) { return; }
             let tries = 0;
             const tick = function () {
               tries++;
               const btn = Array.prototype.slice.call(document.querySelectorAll('button'))
                 .filter(function (b) { return b.textContent.indexOf('开始整套') >= 0; })[0];
-              if (btn) { btn.click(); return; }
-              if (tries < 24) { setTimeout(tick, 500); }
+              if (btn) {
+                window.__sdClicked = true;
+                btn.click();
+                return;
+              }
+              if (tries < 30) { setTimeout(tick, 500); return; }
+              const tip = document.createElement('div');
+              tip.textContent = 'DEBUG 未找到「开始整套」';
+              tip.style.cssText = 'position:fixed;left:8px;bottom:130px;z-index:99999;' +
+                'background:#c62828;color:#fff;padding:6px 10px;border-radius:8px;font-size:13px';
+              document.body.appendChild(tip);
             };
-            setTimeout(tick, 1500);
+            setTimeout(tick, 2000);
           })();
           JS
           SD_SCRIPT=$(python3 -c "import base64;print(base64.b64encode(open('/tmp/click.js','rb').read()).decode())")

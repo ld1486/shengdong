@@ -4,8 +4,6 @@ import WebKit
 final class MainViewController: UIViewController {
 
     private let speech = SpeechBridge()
-    /// 调试脚本只跑一次，避免页内跳转时重复触发。
-    private var debugScriptRan = false
     private let progress = UIProgressView(progressViewStyle: .bar)
     private let spinner = UIActivityIndicatorView(style: .large)
     private let errorDetail = UILabel()
@@ -354,14 +352,12 @@ extension MainViewController: WKNavigationDelegate {
         runDebugScriptIfNeeded(webView)
     }
 
-    /// 调试/自动化：启动参数 -sd_script 传 base64 编码的 JS，页面加载完执行一次。
-    /// 只在显式传参时生效，正常使用不受影响。
+    /// 调试/自动化：启动参数 -sd_script 传 base64 编码的 JS，页面每次加载完都执行。
+    /// 脚本自己负责轮询和退出；不能只跑一次——`/m/` 会 302 一跳，第一次 didFinish 可能还在中间页。
     private func runDebugScriptIfNeeded(_ webView: WKWebView) {
-        guard !debugScriptRan,
-              let encoded = UserDefaults.standard.string(forKey: "sd_script"),
+        guard let encoded = UserDefaults.standard.string(forKey: "sd_script"),
               let data = Data(base64Encoded: encoded),
               let script = String(data: data, encoding: .utf8) else { return }
-        debugScriptRan = true
         webView.evaluateJavaScript(script) { _, error in
             if let error = error {
                 NSLog("sd_script failed: \(error.localizedDescription)")
