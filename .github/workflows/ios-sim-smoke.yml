@@ -1,0 +1,63 @@
+name: iOS Simulator Smoke
+
+# 没有 iPhone 时用模拟器验证：能不能编译、能不能装上、启动会不会闪退。
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: cd ios && xcodegen generate
+
+      - name: Build for simulator
+        run: |
+          cd ios
+          xcodebuild \
+            -project Shengdong.xcodeproj \
+            -scheme Shengdong \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Boot simulator, install and launch
+        run: |
+          cd ios
+          echo "--- available devices ---"
+          xcrun simctl list devices available | grep -i iphone | head -10
+
+          UDID=$(xcrun simctl list devices available -j \
+            | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for v in d.values() for x in v if 'iPhone' in x['name']))")
+          echo "using $UDID"
+
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+          APP=build/Build/Products/Debug-iphonesimulator/Shengdong.app
+          ls -la "$APP"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" cn.shengdong.app
+          sleep 10
+          xcrun simctl io "$UDID" screenshot launch.png
+          echo "--- screenshot saved ---"
+          ls -la launch.png
+
+      - name: Crash log check
+        if: always()
+        run: |
+          find ~/Library/Logs/DiagnosticReports -name "Shengdong*" -mmin -10 2>/dev/null | head -5 || echo "no crash report"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sim-screenshot
+          path: ios/launch.png
