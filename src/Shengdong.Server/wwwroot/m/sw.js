@@ -1,3 +1,5 @@
+// CACHE 名由服务端按 app.css / app.js 的指纹自动改写（Program.cs 的 MobileAssetVersion），
+// 改了样式或脚本后缓存会自动失效，不需要手动升这里的版本。
 const CACHE = 'shengdong-mobile-v22';
 const ASSETS = [
   '/m/index.html',

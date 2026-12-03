@@ -1,8 +1,10 @@
 ﻿using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.StaticFiles;
@@ -90,6 +92,65 @@ app.UseExceptionHandler(errorApp =>
 });
 
 app.UseResponseCompression();
+
+// 手机端资源版本号：按 app.css / app.js 的修改时间和大小算指纹，直接注入。
+// 以前是手写在 index.html 的 ?v= 和 sw.js 的 CACHE 名里，改了样式忘升版本号，
+// WebView / PWA 就会一直拿旧文件（改完没效果，很难查）。
+var webRootPath = app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? "";
+    var isIndex = path.Equals("/m/index.html", StringComparison.OrdinalIgnoreCase)
+                  || path.Equals("/m/", StringComparison.OrdinalIgnoreCase);
+    var isServiceWorker = path.Equals("/m/sw.js", StringComparison.OrdinalIgnoreCase);
+    if (!isIndex && !isServiceWorker)
+    {
+        await next();
+        return;
+    }
+
+    var originalBody = context.Response.Body;
+    using var buffer = new MemoryStream();
+    context.Response.Body = buffer;
+    try
+    {
+        await next();
+    }
+    finally
+    {
+        context.Response.Body = originalBody;
+    }
+
+    if (context.Response.StatusCode != StatusCodes.Status200OK)
+    {
+        buffer.Position = 0;
+        await buffer.CopyToAsync(originalBody);
+        return;
+    }
+
+    buffer.Position = 0;
+    using var reader = new StreamReader(buffer, Encoding.UTF8);
+    var text = await reader.ReadToEndAsync();
+
+    var cssVersion = MobileAssetVersion(webRootPath, "m/app.css");
+    var jsVersion = MobileAssetVersion(webRootPath, "m/app.js");
+    if (isIndex)
+    {
+        text = Regex.Replace(text, "(app\\.css)\\?v=[^\"']*", "$1?v=" + cssVersion);
+        text = Regex.Replace(text, "(app\\.js)\\?v=[^\"']*", "$1?v=" + jsVersion);
+    }
+    else
+    {
+        text = Regex.Replace(text, "const CACHE = 'shengdong-mobile-[^']*'",
+            $"const CACHE = 'shengdong-mobile-{cssVersion}-{jsVersion}'");
+    }
+
+    var bytes = Encoding.UTF8.GetBytes(text);
+    context.Response.ContentLength = bytes.Length;
+    context.Response.Headers.CacheControl = "no-cache";
+    await originalBody.WriteAsync(bytes);
+});
+
 var contentTypeProvider = new FileExtensionContentTypeProvider();
 contentTypeProvider.Mappings[".webmanifest"] = "application/manifest+json";
 contentTypeProvider.Mappings[".apk"] = "application/vnd.android.package-archive";
@@ -279,4 +340,23 @@ static byte[] ReadIcon(string path)
     {
         return Array.Empty<byte>();
     }
+}
+
+/// <summary>
+/// 用文件的修改时间与大小算一个短指纹，改了内容指纹就变。
+/// 比读文件内容算哈希便宜，开发时反复请求也不心疼。
+/// </summary>
+static string MobileAssetVersion(string webRoot, params string[] relativePaths)
+{
+    var sb = new StringBuilder();
+    foreach (var relative in relativePaths)
+    {
+        var path = Path.Combine(webRoot, relative.Replace('/', Path.DirectorySeparatorChar));
+        var info = new FileInfo(path);
+        sb.Append(relative).Append(':')
+          .Append(info.Exists ? info.LastWriteTimeUtc.Ticks : 0).Append(':')
+          .Append(info.Exists ? info.Length : 0).Append(';');
+    }
+    var hash = SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
+    return Convert.ToHexString(hash)[..8].ToLowerInvariant();
 }
