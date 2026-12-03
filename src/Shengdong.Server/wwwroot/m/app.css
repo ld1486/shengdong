@@ -235,6 +235,43 @@ h1, h2, h3, p { margin: 0; }
   display: flex; gap: 8px;
 }
 .sheet-footer .btn { flex: 1; }
+
+/* 答题底栏：蓝色圆形按钮（口语题录音 / 选择题暂停计时），翻页收进设置 */
+.sheet-footer.answer-footer { align-items: center; }
+.sheet-footer.answer-footer .btn { flex: 0 0 auto; min-width: 92px; }
+.footer-grow { flex: 1; }
+.round-btn {
+  flex: 0 0 auto; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--brand); color: var(--on-brand);
+  box-shadow: 0 6px 18px rgba(74, 97, 238, .3);
+  transition: transform .12s ease, background .18s ease, box-shadow .18s ease;
+}
+.round-btn:active { transform: scale(.94); }
+.round-btn svg { width: 24px; height: 24px; display: block; }
+.round-btn.recording { background: var(--red); box-shadow: 0 6px 18px rgba(233, 86, 86, .32); }
+.round-btn:disabled { opacity: .5; }
+
+/* 做题设置：浮在答题页内部（绝对定位于 #sheet，层级天然高于内容） */
+.settings-mask {
+  position: absolute; inset: 0; z-index: 5; background: rgba(16, 20, 37, .42);
+  opacity: 0; pointer-events: none; transition: opacity .2s ease;
+}
+.settings-mask.open { opacity: 1; pointer-events: auto; }
+.settings-panel {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  background: var(--surface); border-radius: 18px 18px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 -10px 32px rgba(16, 20, 37, .18);
+  transform: translateY(102%); transition: transform .24s ease;
+}
+.settings-panel.open { transform: translateY(0); }
+.settings-title {
+  margin: 0 0 12px; font-size: 13px; font-weight: 700;
+  color: var(--muted); letter-spacing: .3px;
+}
+.settings-row { display: flex; gap: 10px; }
+.settings-row .btn { flex: 1; }
 .q-head { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
 .q-title { font-size: 20px; font-weight: 700; line-height: 1.45; }
 .q-text { font-size: 17px; font-weight: 600; line-height: 1.6; margin-top: 12px; }

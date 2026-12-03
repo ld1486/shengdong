@@ -896,6 +896,9 @@ function openAnswer({ title, subtitle, questions, key, onSubmit }) {
 /* ---------------- 手机端考试计时 ---------------- */
 
 let mobileTimer = null;
+/* 答题底栏那个蓝色圆钮：选择题切换暂停计时，口语题开始/停止录音 */
+let timerPaused = false;
+let speechActive = false;
 
 function prepOf(q) {
   const v = Number(q.prepSeconds) || 0;
@@ -920,6 +923,9 @@ function startMobileTimer(question) {
   stopMobileTimer();
   const a = state.answer;
   if (!a) return;
+
+  // 换题后计时重新跑，不要带着上一题的暂停状态。
+  timerPaused = false;
 
   const newSection = a.lastSectionId !== question.sectionId;
   a.lastSectionId = question.sectionId;
@@ -964,6 +970,7 @@ function startMobileTimer(question) {
       stopMobileTimer();
       return;
     }
+    if (timerPaused) return;
     if (mobileTimer.remaining > 0) {
       mobileTimer.remaining--;
       paint();
@@ -1043,9 +1050,6 @@ function renderQuestion() {
           </button>`).join('')}
       </div>` : `
       <div class="transcript-wrap">
-        <div class="transcript-tools">
-          <button class="btn ghost" data-action="speech">语音输入</button>
-        </div>
         <div class="status-line" id="answerStatus">${answerStatus(ans)}</div>
       </div>`}
   `;
@@ -1055,20 +1059,144 @@ function renderQuestion() {
   // 听力题进入即自动播放三遍。
   const listening = a.questions[a.index];
   autoPlayListening(listening, `${a.key}-${a.index}`);
-  $('#sheetFooter').innerHTML = `
-    <button class="btn ghost" data-action="prev" ${a.index === 0 ? 'disabled' : ''}>上一题</button>
-    ${a.index < total - 1
-      ? '<button class="btn primary" data-action="next">下一题</button>'
-      : '<button class="btn primary" data-action="submit">提交</button>'}`;
+  const isLast = a.index >= total - 1;
+  const footer = $('#sheetFooter');
+  footer.className = 'sheet-footer answer-footer';
+  footer.innerHTML = `
+    <button class="round-btn" id="circleBtn" data-action="circle" type="button"></button>
+    <span class="footer-grow"></span>
+    <button class="btn ghost" data-action="settings" type="button">设置</button>
+    ${isLast ? '<button class="btn primary" data-action="submit" type="button">提交</button>' : ''}`;
+  paintCircle();
 
   startMobileTimer(a.questions[a.index]);
+}
+
+/* ---------------- 答题底栏：蓝色圆钮 + 做题设置 ---------------- */
+
+const CIRCLE_ICONS = {
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2a2.9 2.9 0 0 0-2.9 2.9v4.6a2.9 2.9 0 0 0 5.8 0V7.1A2.9 2.9 0 0 0 12 4.2Z"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0"/><path d="M12 17.8V21"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.2"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7.2" y="6" width="3.4" height="12" rx="1.4"/><rect x="13.4" y="6" width="3.4" height="12" rx="1.4"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.2 5.6v12.8a1 1 0 0 0 1.53.85l9.1-6.4a1 1 0 0 0 0-1.7l-9.1-6.4a1 1 0 0 0-1.53.85Z"/></svg>'
+};
+
+// 和桌面端底栏的圆钮保持一致：选择题切暂停，口语题开头/收尾录音。
+function paintCircle() {
+  const btn = $('#circleBtn');
+  if (!btn) return;
+  const a = state.answer;
+  const q = a ? a.questions[a.index] : null;
+  if (!a || !q) {
+    btn.style.display = 'none';
+    return;
+  }
+  let icon;
+  let label;
+  let recording = false;
+  if (isChoice(q.type)) {
+    icon = timerPaused ? CIRCLE_ICONS.play : CIRCLE_ICONS.pause;
+    label = timerPaused ? '继续计时' : '暂停计时';
+  } else if (speechActive) {
+    icon = CIRCLE_ICONS.stop;
+    label = '停止录音';
+    recording = true;
+  } else {
+    icon = CIRCLE_ICONS.mic;
+    label = '开始录音';
+  }
+  btn.className = recording ? 'round-btn recording' : 'round-btn';
+  btn.innerHTML = icon;
+  btn.setAttribute('aria-label', label);
+}
+
+function circleTap() {
+  const a = state.answer;
+  const q = a ? a.questions[a.index] : null;
+  if (!q) return;
+  if (isChoice(q.type)) {
+    timerPaused = !timerPaused;
+    paintCircle();
+    toast(timerPaused ? '已暂停计时' : '继续计时');
+    return;
+  }
+  if (speechActive) {
+    const bridge = nativeBridge();
+    if (bridge && bridge.stopSpeech) bridge.stopSpeech();
+    speechActive = false;
+    paintCircle();
+    return;
+  }
+  startSpeechInput();
+}
+
+function ensureSettingsPanel() {
+  let panel = $('#sdSettingsPanel');
+  if (panel) return panel;
+  const mask = document.createElement('div');
+  mask.id = 'sdSettingsMask';
+  mask.className = 'settings-mask';
+  mask.addEventListener('click', closeSettings);
+  panel = document.createElement('div');
+  panel.id = 'sdSettingsPanel';
+  panel.className = 'settings-panel';
+  panel.innerHTML = `
+    <p class="settings-title">做题设置</p>
+    <div class="settings-row">
+      <button class="btn ghost" data-action="prev" type="button">上一题</button>
+      <button class="btn ghost" data-action="next" type="button">下一题</button>
+    </div>`;
+  // 挂在答题页内部而不是 body：跨容器层叠容易和 #sheet 抢 z-index。
+  const host = $('#sheet') || document.body;
+  host.appendChild(mask);
+  host.appendChild(panel);
+  return panel;
+}
+
+function openSettings() {
+  const panel = ensureSettingsPanel();
+  const a = state.answer;
+  const total = a ? a.questions.length : 0;
+  const prev = panel.querySelector('[data-action="prev"]');
+  const next = panel.querySelector('[data-action="next"]');
+  if (prev) prev.disabled = !a || a.index <= 0;
+  if (next) next.disabled = !a || a.index >= total - 1;
+  const mask = $('#sdSettingsMask');
+  if (mask) mask.classList.add('open');
+  panel.classList.add('open');
+}
+
+function closeSettings() {
+  const mask = $('#sdSettingsMask');
+  const panel = $('#sdSettingsPanel');
+  if (mask) mask.classList.remove('open');
+  if (panel) panel.classList.remove('open');
+}
+
+function handleAnswerAction(el) {
+  const action = el.dataset.action;
+  if (action === 'prev') {
+    closeSettings();
+    goQuestion(-1);
+  } else if (action === 'next') {
+    closeSettings();
+    goQuestion(1);
+  } else if (action === 'submit') {
+    submitAnswer();
+  } else if (action === 'settings') {
+    openSettings();
+  } else if (action === 'circle') {
+    circleTap();
+  } else if (action === 'close-result') {
+    closeSheet();
+  }
 }
 
 function answerStatus(ans) {
   // 识别文本只用于评分，不展示给学生。
   if ((ans.transcript || '').trim()) return '已录音，可以重录。';
   const bridge = nativeBridge();
-  return bridge && bridge.startSpeech ? '正在自动录音，说完会自动判定。' : '点“语音输入”开始作答。';
+  return bridge && bridge.startSpeech ? '正在自动录音，点左下角圆钮可停止或重录。' : '点左下角圆钮开始录音。';
 }
 
 function questionHeading(q) {
@@ -1194,10 +1322,14 @@ function appendTranscript(text) {
 
 /* 安卓 App 通过原生语音识别回调这两个方法。 */
 window.__sdSpeechResult = (text) => {
+  speechActive = false;
+  paintCircle();
   appendTranscript(text);
   toast('已录音，可以重录。');
 };
 window.__sdSpeechError = (message) => {
+  speechActive = false;
+  paintCircle();
   const text = message || '语音识别没有成功，请重新录音。';
   // 先写状态行：toast 只是闪一下，状态行才是学生真正看得到的。
   const statusEl = $('#answerStatus');
@@ -1207,8 +1339,12 @@ window.__sdSpeechError = (message) => {
 };
 /* 原生侧的准备进度，例如首次加载离线模型。 */
 window.__sdSpeechState = (message) => {
-  const statusEl = $('#answerStatus');
-  if (statusEl && message) statusEl.textContent = message;
+  speechActive = true;
+  paintCircle();
+  if (message) {
+    const statusEl = $('#answerStatus');
+    if (statusEl) statusEl.textContent = message;
+  }
 };
 
 function startSpeechInput() {
@@ -1244,6 +1380,8 @@ function goQuestion(delta) {
   // 上一题可能还在录音，先停掉，否则新一题的 startSpeech 会被原生侧的运行态挡掉。
   const bridge = nativeBridge();
   if (bridge && bridge.stopSpeech) bridge.stopSpeech();
+  speechActive = false;
+  closeSettings();
   a.index = Math.max(0, Math.min(a.questions.length - 1, a.index + delta));
   renderQuestion();
   $('#sheetBody').scrollTop = 0;
@@ -1327,6 +1465,7 @@ function showResult(result) {
     </div>
     <div class="result-items">${items}</div>`;
 
+  $('#sheetFooter').className = 'sheet-footer';
   $('#sheetFooter').innerHTML = '<button class="btn primary" data-action="close-result">完成</button>';
 }
 
@@ -1477,16 +1616,13 @@ function bindEvents() {
     }
   });
 
-  $('#sheetFooter').addEventListener('click', (e) => {
+  // 委托到 document：底栏每次渲染都会重建按钮，绑在容器上容易被旧节点带走。
+  // 设置面板挂在 body 上，也一并由这里处理。
+  document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
     if (!el) return;
-    const action = el.dataset.action;
-    if (action === 'prev') goQuestion(-1);
-    else if (action === 'next') goQuestion(1);
-    else if (action === 'submit') submitAnswer();
-    else if (action === 'close-result') {
-      closeSheet();
-    }
+    if (!el.closest('#sheetFooter') && !el.closest('#sdSettingsPanel')) return;
+    handleAnswerAction(el);
   });
 
   document.addEventListener('visibilitychange', () => {

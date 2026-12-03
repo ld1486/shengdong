@@ -323,12 +323,6 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <!-- 旧底栏按钮已移到右侧，这里留空 -->
-                    
-                    <Button x:Name="PreviousButton" Content="上一步" Style="{StaticResource SecondaryButton}"
-                            Margin="0,0,9,0" Click="Previous_Click" />
-                    <Button x:Name="NextButton" Content="下一步" Style="{StaticResource SecondaryButton}"
-                            Margin="0,0,9,0" Click="Next_Click" />
                     <Button Content="设置" Style="{StaticResource GhostButton}" Margin="0,0,9,0"
                             Click="Settings_Click" />
                     <Button x:Name="SubmitButton" Content="提交作业" Style="{StaticResource PrimaryButton}"
@@ -343,6 +337,13 @@
                             <DropShadowEffect BlurRadius="18" Direction="270" Opacity="0.16" ShadowDepth="3" />
                         </Border.Effect>
                         <StackPanel>
+                            <TextBlock Text="翻页" Style="{StaticResource SmallMutedText}" Margin="2,0,0,8" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Button x:Name="PreviousButton" Content="上一题" Style="{StaticResource SmallButton}"
+                                        Margin="0,0,6,0" Click="Previous_Click" />
+                                <Button x:Name="NextButton" Content="下一题" Style="{StaticResource SmallButton}"
+                                        Click="Next_Click" />
+                            </StackPanel>
                             <TextBlock Text="朗读语速" Style="{StaticResource SmallMutedText}" Margin="2,0,0,8" />
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="0.8×" Style="{StaticResource SmallButton}" Tag="-2"
