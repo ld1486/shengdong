@@ -68,19 +68,37 @@ jobs:
           APP=ios/build/Build/Products/Debug-iphonesimulator/Shengdong.app
           xcrun simctl install "$UDID" "$APP"
 
-          # 启动参数直接落到 UserDefaults，不用在模拟器里手输服务器地址和账号
+          # 模拟器没有点击能力，用 -sd_script 注入一段 JS 替我们点「开始整套」
+          cat > /tmp/click.js <<'JS'
+          (function () {
+            let tries = 0;
+            const tick = function () {
+              tries++;
+              const btn = Array.prototype.slice.call(document.querySelectorAll('button'))
+                .filter(function (b) { return b.textContent.indexOf('开始整套') >= 0; })[0];
+              if (btn) { btn.click(); return; }
+              if (tries < 24) { setTimeout(tick, 500); }
+            };
+            setTimeout(tick, 1500);
+          })();
+          JS
+          SD_SCRIPT=$(python3 -c "import base64;print(base64.b64encode(open('/tmp/click.js','rb').read()).decode())")
+
           xcrun simctl launch "$UDID" cn.shengdong.app \
             -server_url "http://127.0.0.1:5180" \
             -sd_token "$SD_TOKEN" \
-            -sd_tab "practice"
+            -sd_tab "practice" \
+            -sd_script "$SD_SCRIPT"
 
           sleep 15
           xcrun simctl io "$UDID" screenshot 01-practice.png
+          sleep 20
+          xcrun simctl io "$UDID" screenshot 02-answer.png
           sleep 6
-          xcrun simctl io "$UDID" screenshot 02-practice.png
+          xcrun simctl io "$UDID" screenshot 03-answer.png
 
           echo "--- server access log ---"
-          tail -20 server.log
+          tail -30 server.log
           ls -la *.png
 
       - uses: actions/upload-artifact@v4
