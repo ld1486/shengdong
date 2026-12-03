@@ -977,6 +977,8 @@ function startMobileTimer(question) {
 function autoSpeakIfNative(question) {
   const bridge = nativeBridge();
   if (!bridge || !bridge.startSpeech) return;
+  // 首次进答题页时顺手把离线模型解压、加载好，避免第一题干等。
+  if (bridge.prepareSpeech) bridge.prepareSpeech();
   if (isChoice(question.type)) return;
   if ((currentAnswer()?.transcript || '').trim()) return;
   bridge.startSpeech();
@@ -1066,7 +1068,7 @@ function answerStatus(ans) {
   // 识别文本只用于评分，不展示给学生。
   if ((ans.transcript || '').trim()) return '已录音，可以重录。';
   const bridge = nativeBridge();
-  return bridge && bridge.startSpeech ? '正在自动录音，识别失败请检查网络。' : '点“语音输入”开始作答。';
+  return bridge && bridge.startSpeech ? '正在自动录音，说完会自动判定。' : '点“语音输入”开始作答。';
 }
 
 function questionHeading(q) {
@@ -1196,7 +1198,17 @@ window.__sdSpeechResult = (text) => {
   toast('已录音，可以重录。');
 };
 window.__sdSpeechError = (message) => {
-  toast(message || '语音识别没有成功，请重新录音。');
+  const text = message || '语音识别没有成功，请重新录音。';
+  // 先写状态行：toast 只是闪一下，状态行才是学生真正看得到的。
+  const statusEl = $('#answerStatus');
+  if (statusEl) statusEl.textContent = text;
+  console.log('sdSpeechError: ' + text);
+  toast(text);
+};
+/* 原生侧的准备进度，例如首次加载离线模型。 */
+window.__sdSpeechState = (message) => {
+  const statusEl = $('#answerStatus');
+  if (statusEl && message) statusEl.textContent = message;
 };
 
 function startSpeechInput() {
@@ -1229,6 +1241,9 @@ function goQuestion(delta) {
   const a = state.answer;
   if (!a) return;
   saveDraft();
+  // 上一题可能还在录音，先停掉，否则新一题的 startSpeech 会被原生侧的运行态挡掉。
+  const bridge = nativeBridge();
+  if (bridge && bridge.stopSpeech) bridge.stopSpeech();
   a.index = Math.max(0, Math.min(a.questions.length - 1, a.index + delta));
   renderQuestion();
   $('#sheetBody').scrollTop = 0;

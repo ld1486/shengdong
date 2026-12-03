@@ -42,6 +42,24 @@ foreach ($tool in @($aapt2, $zipalign, $apksigner, $d8, $androidJar)) {
     }
 }
 
+# 离线语音识别的第三方文件（由 fetch-asr.ps1 拉取，不入库）。
+$vendorDir = Join-Path $root "android\vendor"
+$assetsDir = Join-Path $appDir "assets"
+$asrJars = @(
+    (Join-Path $vendorDir "vosk\classes.jar"),
+    (Join-Path $vendorDir "jna\classes.jar")
+)
+$asrModel = Join-Path $assetsDir "model-en-us.zip"
+$asrMissing = @()
+foreach ($item in $asrJars + $asrModel) {
+    if (-not (Test-Path $item)) { $asrMissing += $item }
+}
+if ($asrMissing.Count -gt 0) {
+    throw ("缺少离线识别文件：`n  " + ($asrMissing -join "`n  ") + "`n请先运行 scripts\fetch-asr.ps1")
+}
+$asrClasspath = ($androidJar, $asrJars[0], $asrJars[1]) -join ";"
+$abis = @("arm64-v8a", "armeabi-v7a", "x86_64")
+
 # 原生命令的 stderr 提示不应中断构建，统一按退出码判断。
 function Invoke-Native {
     param(
@@ -103,6 +121,11 @@ function Build-Flavor {
     }
     Copy-Item (Join-Path $appDir "*") $stage -Recurse -Force
 
+    # aapt2 是原生程序，不认中文路径：assets 也必须落到临时目录再打包。
+    $stageAssets = Join-Path $work "assets"
+    New-Item -ItemType Directory -Force $stageAssets | Out-Null
+    Copy-Item (Join-Path $assetsDir "*") $stageAssets -Recurse -Force
+
     # 写入本端的 Flavor.java：决定网页入口和桥接角色。
     $flavorRole = if ($isTeacher) { "teacher" } else { "student" }
     $flavorJava = @"
@@ -154,6 +177,7 @@ public final class Flavor {
         "link", "-o", $unsigned, "-I", $androidJar,
         "--manifest", (Join-Path $stage "AndroidManifest.xml"),
         "--java", $gen,
+        "-A", $stageAssets,
         "--min-sdk-version", "24", "--target-sdk-version", "34",
         "--version-code", "$VersionCode", "--version-name", $VersionName,
         "--auto-add-overlay", $resZip
@@ -169,24 +193,33 @@ public final class Flavor {
     $sources += Get-ChildItem (Join-Path $stage "java") -Recurse -Filter *.java | ForEach-Object { $_.FullName }
     $sources += Get-ChildItem $gen -Recurse -Filter *.java | ForEach-Object { $_.FullName }
     Invoke-Native "javac" (@("-encoding", "UTF-8", "-nowarn", "-source", "8", "-target", "8",
-        "-classpath", $androidJar, "-d", $classes) + $sources) "javac 失败"
+        "-classpath", $asrClasspath, "-d", $classes) + $sources) "javac 失败"
 
     Write-Host "[3/6] 生成 dex..." -ForegroundColor Cyan
     $classFiles = Get-ChildItem $classes -Recurse -Filter *.class | ForEach-Object { $_.FullName }
-    Invoke-Native $d8 (@("--lib", $androidJar, "--min-api", "24", "--output", $dexDir) + $classFiles) "d8 失败"
+    Invoke-Native $d8 (@("--lib", $androidJar, "--min-api", "24", "--output", $dexDir) + $asrJars + $classFiles) "d8 失败"
 
-    Write-Host "[4/6] 打包 classes.dex..." -ForegroundColor Cyan
-    $dexFile = Join-Path $dexDir "classes.dex"
+    Write-Host "[4/6] 打包 classes.dex 与原生库..." -ForegroundColor Cyan
     $addDex = @"
-import sys, zipfile
-apk, dex = sys.argv[1], sys.argv[2]
+import sys, os, zipfile
+apk, dexdir, jniroot, abis = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].split(',')
 with zipfile.ZipFile(apk, 'a', zipfile.ZIP_DEFLATED) as z:
-    z.write(dex, 'classes.dex')
-print('  dex added:', dex)
+    for name in sorted(os.listdir(dexdir)):
+        if name.endswith('.dex'):
+            z.write(os.path.join(dexdir, name), name)
+            print('  dex:', name)
+    for abi in abis:
+        folder = os.path.join(jniroot, abi)
+        if not os.path.isdir(folder):
+            continue
+        for so in sorted(os.listdir(folder)):
+            if so.endswith('.so'):
+                z.write(os.path.join(folder, so), 'lib/%s/%s' % (abi, so))
+                print('  so:', abi, so)
 "@
-    $tmpPy = Join-Path $work "add-dex.py"
+    $tmpPy = Join-Path $work "add-payload.py"
     Set-Content -Path $tmpPy -Value $addDex -Encoding ASCII
-    Invoke-Native "python" @($tmpPy, $unsigned, $dexFile) "写入 classes.dex 失败"
+    Invoke-Native "python" @($tmpPy, $unsigned, $dexDir, (Join-Path $vendorDir "jni"), ($abis -join ",")) "写入 dex/so 失败"
 
     Write-Host "[5/6] 对齐与签名..." -ForegroundColor Cyan
     $aligned = Join-Path $work "aligned.apk"

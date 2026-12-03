@@ -14,6 +14,11 @@ android/keystore/
 # 服务端下载页里的 APK 副本（由 build-apk.ps1 同步）
 src/Shengdong.Server/wwwroot/app/*.apk
 
+# 离线语音识别依赖：Vosk/JNA 的 jar、so 与 41MB 英文模型
+# 不入库，构建前运行 scripts/fetch-asr.ps1 拉取
+android/vendor/
+android/app/src/main/assets/*.zip
+
 # iOS 工程由 xcodegen 生成，不入库
 ios/Shengdong.xcodeproj/
 ios/Shengdong/Info.plist

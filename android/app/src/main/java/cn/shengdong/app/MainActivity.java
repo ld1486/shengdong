@@ -10,6 +10,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -58,6 +60,9 @@ public class MainActivity extends Activity {
     private SpeechRecognizer recognizer;
     private boolean recognizing;
     private boolean waitingMic;
+    /** 内置离线识别；优先于系统识别（系统识别在国内基本都是云端，会报需要网络）。 */
+    private VoskSpeech offlineSpeech;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private String serverUrl = "";
 
     @Override
@@ -66,6 +71,7 @@ public class MainActivity extends Activity {
         applyPresetServer(getIntent());
         buildUi();
         initTts();
+        initOfflineSpeech();
         initRecognizer();
 
         serverUrl = AppConfig.serverUrl(this);
@@ -419,12 +425,14 @@ public class MainActivity extends Activity {
             @Override
             public void onError(int error) {
                 recognizing = false;
+                clearRecognizerReset();
                 emitSpeechError(speechErrorText(error));
             }
 
             @Override
             public void onResults(Bundle results) {
                 recognizing = false;
+                clearRecognizerReset();
                 ArrayList<String> texts = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 if (texts == null || texts.isEmpty()) {
                     emitSpeechError("没有听清，请再说一次。");
@@ -443,31 +451,105 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void initOfflineSpeech() {
+        offlineSpeech = new VoskSpeech(this, new VoskSpeech.Callback() {
+            @Override
+            public void onReady() {
+                // 模型就绪，无需打扰用户。
+            }
+
+            @Override
+            public void onResult(String text) {
+                emitSpeechResult(text);
+            }
+
+            @Override
+            public void onError(String message) {
+                emitSpeechError(message);
+            }
+
+            @Override
+            public void onState(String message) {
+                emitSpeechState(message);
+            }
+        });
+    }
+
     private void startSpeechInternal() {
-        if (recognizer == null) {
-            emitSpeechError("这台手机没有可用的语音识别服务，请直接输入英文。");
-            return;
-        }
-        if (recognizing) {
-            return;
-        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             waitingMic = true;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        // 优先本机离线识别：系统识别在国内机型上多为云端，没有 Google 服务就报“需要网络”。
+        if (offlineSpeech != null && offlineSpeech.loadFailure() == null) {
+            offlineSpeech.start();
+            return;
+        }
+        startSystemSpeech();
+    }
+
+    private void startSystemSpeech() {
+        if (recognizer == null) {
+            emitSpeechError("这台手机没有离线识别模型，也没有可用的语音识别服务，请改用键盘输入英文。");
+            return;
+        }
+        if (recognizing) {
             return;
         }
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+        // 先请求离线识别，能省一次云端往返；设备没有离线包时系统会自己忽略。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        }
         try {
             recognizer.startListening(intent);
             recognizing = true;
+            scheduleRecognizerReset();
         } catch (Exception ex) {
             emitSpeechError("语音识别启动失败，请直接输入英文。");
         }
     }
 
+    /**
+     * 系统识别器回调缺失时的兜底。
+     * 之前 recognizing 只在 onError/onResults 里复位，回调一旦不来就永远是 true，
+     * 后面每一题都会被 startSystemSpeech 的守卫静默吃掉，表现为“第一题之后彻底没反应”。
+     */
+    private final Runnable recognizerReset = new Runnable() {
+        @Override
+        public void run() {
+            if (!recognizing) {
+                return;
+            }
+            recognizing = false;
+            try {
+                if (recognizer != null) {
+                    recognizer.cancel();
+                }
+            } catch (Exception ignored) {
+            }
+            emitSpeechError("识别超时，请重试。");
+        }
+    };
+
+    private void scheduleRecognizerReset() {
+        mainHandler.removeCallbacks(recognizerReset);
+        mainHandler.postDelayed(recognizerReset, 25000);
+    }
+
+    private void clearRecognizerReset() {
+        mainHandler.removeCallbacks(recognizerReset);
+        try {
+            if (recognizer != null) {
+                recognizer.cancel();
+            }
+        } catch (Exception ignored) {
+        }
+    }
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -500,6 +582,9 @@ public class MainActivity extends Activity {
                 return "识别服务正忙，请稍后再试。";
             case SpeechRecognizer.ERROR_SERVER:
                 return "识别服务暂时不可用，请直接输入英文。";
+            case 12: // ERROR_LANGUAGE_NOT_SUPPORTED
+            case 13: // ERROR_LANGUAGE_UNAVAILABLE
+                return "手机没有安装英文识别包，请改用键盘输入英文。";
             default:
                 return "语音识别没有成功，请直接输入。";
         }
@@ -507,6 +592,10 @@ public class MainActivity extends Activity {
 
     private void emitSpeechResult(String text) {
         evalJs("window.__sdSpeechResult&&window.__sdSpeechResult(" + JSONObject.quote(text) + ")");
+    }
+
+    private void emitSpeechState(String message) {
+        evalJs("window.__sdSpeechState&&window.__sdSpeechState(" + JSONObject.quote(message) + ")");
     }
 
     private void emitSpeechError(String message) {
@@ -561,6 +650,28 @@ public class MainActivity extends Activity {
             runOnUiThread(MainActivity.this::startSpeechInternal);
         }
 
+        /** 提前把离线模型解压、加载好，学生进答题页时调用。 */
+        @JavascriptInterface
+        public void prepareSpeech() {
+            runOnUiThread(() -> {
+                if (offlineSpeech != null) {
+                    offlineSpeech.warmUp();
+                }
+            });
+        }
+
+        /** 翻页或退出答题时停掉正在进行的录音。 */
+        @JavascriptInterface
+        public void stopSpeech() {
+            runOnUiThread(() -> {
+                if (offlineSpeech != null) {
+                    offlineSpeech.stop();
+                }
+                recognizing = false;
+                clearRecognizerReset();
+            });
+        }
+
         @JavascriptInterface
         public void speak(String text, double rate) {
             runOnUiThread(() -> speakInternal(text, (float) rate));
@@ -597,6 +708,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (offlineSpeech != null) {
+            offlineSpeech.release();
+            offlineSpeech = null;
+        }
+        mainHandler.removeCallbacksAndMessages(null);
         if (tts != null) {
             tts.stop();
             tts.shutdown();
