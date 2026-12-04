@@ -2,7 +2,9 @@ name: Shengdong
 options:
   bundleIdPrefix: cn.shengdong
   deploymentTarget:
-    iOS: "14.0"
+    # 整套练习要用 DecompressionStream 解压试卷包，它从 iOS 16.4 才有。
+    # 定低了这个版本，学生点「开始整套」会直接报错。
+    iOS: "16.4"
   createIntermediateGroups: true
 settings:
   base:
