@@ -4,6 +4,10 @@ obj/
 publish/
 dist/
 
+# WPF 设计器/构建过程临时生成的影子工程（.NET SDK 自动产出，不应入库）
+*_wpftmp.csproj
+*.wpftmp.*
+
 # 安装器内嵌的发布包（构建时生成）
 src/Shengdong.Setup/payload.zip
 
@@ -19,9 +23,12 @@ src/Shengdong.Server/wwwroot/app/*.apk
 android/vendor/
 android/app/src/main/assets/*.zip
 
-# iOS 工程由 xcodegen 生成，不入库
+# iOS / macOS 工程由 xcodegen 生成，不入库
 ios/Shengdong.xcodeproj/
 ios/Shengdong/Info.plist
+# macOS 两个 target 的 Info.plist 由 project.yml 的 info: 段生成（SDRole 不同）
+ios/MacApp/Info-Student.plist
+ios/MacApp/Info-Teacher.plist
 ios/build/
 ios/Payload/
 ios/dist/

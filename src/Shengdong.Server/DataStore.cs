@@ -42,18 +42,22 @@ public sealed partial class DataStore
 
     public string DatabasePath => new SqliteConnectionStringBuilder(_connectionString).DataSource;
 
+    /// <summary>
+    /// 打开一个连接并统一设置连接级 PRAGMA。
+    /// 这些 PRAGMA 都是"每个连接各自生效"的，必须每开一条连接就设一次，
+    /// 写在 Initialize 里只对那一条连接有效，别的连接仍然会用默认值。
+    /// </summary>
     private SqliteConnection Open()
     {
-        // 外键由连接字符串保证（打开连接时自动启用）。
-        // busy_timeout 必须显式设置：DefaultTimeout 不会传给 SQLite，
-        // 并发写入时没有它就会直接抛 "database is locked"。
+        // 外键由连接字符串保证（ForeignKeys = true，打开连接时自动启用）。
         // 不使用 Shared Cache：WAL 模式下独立缓存并发表现更好，也避免表级锁冲突。
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var command = connection.CreateCommand();
-        // busy_timeout 必须显式设置：DefaultTimeout 不会传给 SQLite，
-        // 并发写入时没有它就会直接抛 "database is locked"。
-        // synchronous=NORMAL 在 WAL 下足够安全，写入不再每次 fsync，提交明显更快。
+        // busy_timeout：DefaultTimeout 不会传给 SQLite，并发写入时没有它就会直接抛
+        // "database is locked"，所以必须显式设置。
+        // synchronous = NORMAL：在 WAL 下足够安全，写入不必每次 fsync，提交明显更快。
+        // temp_store = MEMORY：让临时表/临时索引走内存，避免大批量操作落盘。
         command.CommandText = "PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY;";
         command.ExecuteNonQuery();
         return connection;
@@ -182,9 +186,10 @@ public sealed partial class DataStore
                 FOREIGN KEY(student_id) REFERENCES users(id) ON DELETE CASCADE
             );
 
-            -- 家长端已下线：旧库保留过家长绑定关系，这里统一清掉，避免残留数据继续占用索引。
-            DROP TABLE IF EXISTS parent_links;
-            DROP TABLE IF EXISTS student_bind_codes;
+            -- 家长端已下线：旧库保留过家长绑定关系。
+            -- 注意这里不再 DROP 表：DROP 是不可逆的破坏性操作，而每次启动都执行一遍毫无意义
+            -- （第一次启动就删干净了，后面每次都在空跑）。
+            -- 旧表如果确实存在，由下方 PurgeLegacyParentData 用 app_meta 迁移标记只清一次。
 
             -- 键值表：记录题库指纹等启动状态，避免每次启动都全量重写题库。
             CREATE TABLE IF NOT EXISTS app_meta (
@@ -203,23 +208,96 @@ public sealed partial class DataStore
             CREATE INDEX IF NOT EXISTS idx_questions_paper ON questions(paper_id);
             CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
             CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+            -- homework_questions 的主键是 (homework_id, question_id)，按 homework_id 前缀可用；
+            -- 但 DeleteStaleQuestions 的反向查询是"这道题有没有被任何作业引用"，
+            -- 走的是 question_id 单列，没有这个索引就只能全表扫，题库越大越慢。
+            CREATE INDEX IF NOT EXISTS idx_homework_questions_question ON homework_questions(question_id);
             """;
         command.ExecuteNonQuery();
 
         // 旧数据库平滑升级：补充新题型需要的图片列。
         EnsureColumn(connection, "questions", "image_url", "TEXT");
 
-        // 家长角色已下线，清掉历史家长账号，避免登录后进入不存在的角色。
-        using (var purge = connection.CreateCommand())
-        {
-            purge.CommandText = "DELETE FROM users WHERE role = 'parent';";
-            purge.ExecuteNonQuery();
-        }
+        PurgeLegacyParentData(connection);
 
         // 写入更快的页缓存与查询计划统计（每进程生效）。
         using var tune = connection.CreateCommand();
         tune.CommandText = "PRAGMA cache_size = -16000; PRAGMA optimize;";
         tune.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 一次性清理已下线的家长端遗留数据。
+    /// 家长角色早已从产品里移除（<see cref="Shengdong.Shared.Roles"/> 只剩 teacher/student），
+    /// 早期版本把这段清理写成了"每次启动都 DROP 表 + DELETE 家长账号"：
+    /// DROP TABLE 是不可逆操作，一旦哪天误删了还在用的表就恢复不了；
+    /// 而且第二次启动起它只是空跑，白白占一次写事务。
+    /// 改成用 app_meta 记一个迁移标记，只执行一次，之后永不重复。
+    /// 同时把 DROP 换成 DELETE：清数据但不销毁表结构，万一日后需要回溯还能看到骨架构。
+    /// </summary>
+    private static void PurgeLegacyParentData(SqliteConnection connection)
+    {
+        const string migrationKey = "migration.parent_data_purged_v1";
+
+        using (var check = connection.CreateCommand())
+        {
+            check.CommandText = "SELECT value FROM app_meta WHERE key = $key";
+            check.Parameters.AddWithValue("$key", migrationKey);
+            if (check.ExecuteScalar() is string)
+            {
+                // 已经迁移过，直接返回，不再碰用户数据。
+                return;
+            }
+        }
+
+        using var transaction = connection.BeginTransaction();
+
+        // 清空遗留绑定关系，但保留表结构（只 DELETE，不 DROP）。
+        // 表可能本来就不存在（全新库或旧版已经删过），而 SQLite 对不存在的表
+        // 在 prepare 阶段就会报 "no such table"，WHERE EXISTS 拦不住，
+        // 所以先用 sqlite_master 探测再决定要不要发 DELETE。
+        foreach (var table in new[] { "parent_links", "student_bind_codes" })
+        {
+            if (!TableExists(connection, transaction, table))
+            {
+                continue;
+            }
+
+            using var cleanup = connection.CreateCommand();
+            cleanup.Transaction = transaction;
+            cleanup.CommandText = $"DELETE FROM {table};";
+            cleanup.ExecuteNonQuery();
+        }
+
+        // 家长账号连同其会话一并删除（sessions 有 ON DELETE CASCADE，这里显式删一次更直观）。
+        using (var purgeSessions = connection.CreateCommand())
+        {
+            purgeSessions.Transaction = transaction;
+            purgeSessions.CommandText = "DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role = 'parent');";
+            purgeSessions.ExecuteNonQuery();
+        }
+
+        using (var purgeUsers = connection.CreateCommand())
+        {
+            purgeUsers.Transaction = transaction;
+            purgeUsers.CommandText = "DELETE FROM users WHERE role = 'parent';";
+            purgeUsers.ExecuteNonQuery();
+        }
+
+        SetMeta(connection, transaction, migrationKey, "1");
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// 判断表是否存在。表名只来自内部常量，不会被用户输入污染。
+    /// </summary>
+    private static bool TableExists(SqliteConnection connection, SqliteTransaction transaction, string table)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $name";
+        command.Parameters.AddWithValue("$name", table);
+        return Convert.ToInt32(command.ExecuteScalar()) > 0;
     }
 
     public string? GetMeta(string key)
@@ -294,16 +372,6 @@ public sealed partial class DataStore
         return Convert.ToInt32(command.ExecuteScalar());
     }
 
-    public void SeedQuestionsIfEmpty(IReadOnlyList<PaperSeed> papers)
-    {
-        if (CountQuestions() > 0)
-        {
-            return;
-        }
-
-        ImportPapers(papers);
-    }
-
     public int ImportPapers(IReadOnlyList<PaperSeed> papers, bool removeStale = false)
     {
         var sortOrder = 0;
@@ -372,30 +440,92 @@ public sealed partial class DataStore
 
     private static void DeleteStaleQuestions(SqliteConnection connection, SqliteTransaction transaction, IReadOnlyList<Question> questions)
     {
+        // SQLite 的 SQLITE_MAX_VARIABLE_NUMBER 是 32766，但 Microsoft.Data.Sqlite 内部
+        // 对单条语句能绑定的参数个数另有更紧的上限（不同版本从 999 起），
+        // 题库一大（175 道题 + 7 套卷）就会踩线报 "too many SQL variables"。
+        // 所以不能像原来那样把 175 个 id 全拼进一条 DELETE。
+        //
+        // 注意：也不能简单地把 questionIds 分批塞进 `id NOT IN (...)` ——
+        // NOT IN 一旦分批，某一批 DELETE 时看不到其它批的 id，
+        // 就会把那些其实"仍然存在"的题当成过期题删掉。
+        // 正确做法是先查出真正的过期题 id，再按批 DELETE ... WHERE id IN (批)。
         var paperIds = questions.Select(question => question.PaperId).Distinct().ToList();
-        var questionIds = questions.Select(question => question.Id).Distinct().ToList();
-        var paperParams = string.Join(",", paperIds.Select((_, i) => $"$p{i}"));
-        var idParams = string.Join(",", questionIds.Select((_, i) => $"$q{i}"));
-
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = $"""
-            DELETE FROM questions
-            WHERE paper_id IN ({paperParams})
-              AND id NOT IN ({idParams})
-              AND NOT EXISTS (SELECT 1 FROM homework_questions hq WHERE hq.question_id = questions.id)
-            """;
-        for (var i = 0; i < paperIds.Count; i++)
+        if (paperIds.Count == 0)
         {
-            command.Parameters.AddWithValue($"$p{i}", paperIds[i]);
+            return;
         }
 
-        for (var i = 0; i < questionIds.Count; i++)
+        // 第一步：求出"本次导入的卷里、已不在题库清单中、且没有被任何作业引用"的题 id。
+        var staleIds = new List<string>();
+        foreach (var batch in Batch(paperIds, ParameterBatchSize))
         {
-            command.Parameters.AddWithValue($"$q{i}", questionIds[i]);
+            using var select = connection.CreateCommand();
+            select.Transaction = transaction;
+            var paperParams = string.Join(",", batch.Select((_, i) => $"$p{i}"));
+            select.CommandText = $"""
+                SELECT id FROM questions
+                WHERE paper_id IN ({paperParams})
+                  AND NOT EXISTS (SELECT 1 FROM homework_questions hq WHERE hq.question_id = questions.id)
+                """;
+            for (var i = 0; i < batch.Count; i++)
+            {
+                select.Parameters.AddWithValue($"$p{i}", batch[i]);
+            }
+
+            using var reader = select.ExecuteReader();
+            while (reader.Read())
+            {
+                staleIds.Add(reader.GetString(0));
+            }
         }
 
-        command.ExecuteNonQuery();
+        if (staleIds.Count == 0)
+        {
+            return;
+        }
+
+        // 第二步：本次导入的题号集合，用于排除"仍在题库清单中"的题。
+        // 这个集合不再进 SQL，而是在内存里做差集，彻底绕开参数上限。
+        var keptIds = questions.Select(question => question.Id).ToHashSet(StringComparer.Ordinal);
+        var toDelete = staleIds.Where(id => !keptIds.Contains(id)).Distinct(StringComparer.Ordinal).ToList();
+
+        // 第三步：按批删除，每批不超过 ParameterBatchSize 个参数。
+        foreach (var batch in Batch(toDelete, ParameterBatchSize))
+        {
+            using var delete = connection.CreateCommand();
+            delete.Transaction = transaction;
+            var idParams = string.Join(",", batch.Select((_, i) => $"$q{i}"));
+            delete.CommandText = $"DELETE FROM questions WHERE id IN ({idParams})";
+            for (var i = 0; i < batch.Count; i++)
+            {
+                delete.Parameters.AddWithValue($"$q{i}", batch[i]);
+            }
+
+            delete.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// 单条 SQL 允许绑定的参数上限（留出余量，远低于 SQLITE_MAX_VARIABLE_NUMBER）。
+    /// </summary>
+    private const int ParameterBatchSize = 400;
+
+    /// <summary>
+    /// 把序列切成若干批，避免单条 SQL 绑定过多参数。
+    /// </summary>
+    private static IEnumerable<List<T>> Batch<T>(IReadOnlyList<T> source, int size)
+    {
+        for (var start = 0; start < source.Count; start += size)
+        {
+            var length = Math.Min(size, source.Count - start);
+            var batch = new List<T>(length);
+            for (var i = 0; i < length; i++)
+            {
+                batch.Add(source[start + i]);
+            }
+
+            yield return batch;
+        }
     }
 
     private static void UpsertQuestion(SqliteConnection connection, SqliteTransaction transaction, Question question)
@@ -507,23 +637,28 @@ public sealed partial class DataStore
             return new List<Question>();
         }
 
+        // 老师一次布置整卷时这里会进来 175 个 id，单条 IN 语句会踩 SQL 参数上限，
+        // 所以按批查询再合并结果（顺序仍按传入的 id 顺序返回）。
         using var connection = Open();
-        using var command = connection.CreateCommand();
-        var parameters = new List<string>();
-        for (var i = 0; i < idList.Count; i++)
-        {
-            var name = $"$id{i}";
-            parameters.Add(name);
-            command.Parameters.AddWithValue(name, idList[i]);
-        }
-
-        command.CommandText = $"SELECT {QuestionColumns} FROM questions q WHERE q.id IN ({string.Join(",", parameters)}) ORDER BY q.sort_order";
-        using var reader = command.ExecuteReader();
         var found = new Dictionary<string, Question>(StringComparer.Ordinal);
-        while (reader.Read())
+        foreach (var batch in Batch(idList, ParameterBatchSize))
         {
-            var question = ReadQuestion(reader);
-            found[question.Id] = question;
+            using var command = connection.CreateCommand();
+            var parameters = new List<string>(batch.Count);
+            for (var i = 0; i < batch.Count; i++)
+            {
+                var name = $"$id{i}";
+                parameters.Add(name);
+                command.Parameters.AddWithValue(name, batch[i]);
+            }
+
+            command.CommandText = $"SELECT {QuestionColumns} FROM questions q WHERE q.id IN ({string.Join(",", parameters)}) ORDER BY q.sort_order";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var question = ReadQuestion(reader);
+                found[question.Id] = question;
+            }
         }
 
         return idList.Where(found.ContainsKey).Select(id => found[id]).ToList();

@@ -5,20 +5,36 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
 // 同一套网页同时服务学生端和教师端：教师 APK 打开 /m/?role=teacher，
 // 原生桥也可以直接声明角色；浏览器里用 ?role= 切换，方便老师分发链接。
+const ROLE_KEY = 'sd_app_role';
+
 const APP_ROLE = (() => {
   const fromUrl = new URLSearchParams(location.search).get('role');
-  if (fromUrl === 'teacher' || fromUrl === 'student') return fromUrl;
+  if (fromUrl === 'teacher' || fromUrl === 'student') {
+    try { localStorage.setItem(ROLE_KEY, fromUrl); } catch (e) { }
+    return fromUrl;
+  }
   const native = window.ShengdongNative;
-  if (native && typeof native.role === 'function' && native.role() === 'teacher') return 'teacher';
+  if (native && typeof native.role === 'function') {
+    try { if (native.role() === 'teacher') return 'teacher'; } catch (e) { }
+  }
+  // manifest 是静态文件，start_url 带不了 ?role=；装到主屏幕后靠这里记住角色，
+  // 否则老师装好的 PWA 再打开会变成学生端，看不到教师页签。
+  try {
+    const saved = localStorage.getItem(ROLE_KEY);
+    if (saved === 'teacher' || saved === 'student') return saved;
+  } catch (e) { }
   return 'student';
 })();
 const IS_TEACHER = APP_ROLE === 'teacher';
 
 // 支持 /m/?tab=me 这类直达链接（老师发链接、排查问题都好用）。
+// 只放行当前角色真正有的页签：'report' 没有对应的 switchTab 分支，'homework' 以前在 Set 里重复了两次。
 const START_TAB = (() => {
-  const tab = new URLSearchParams(location.search).get('tab');
-  const allowed = new Set(['homework', 'practice', 'mistakes', 'report', 'classes', 'homework', 'analysis', 'me']);
-  return tab && allowed.has(tab) ? tab : '';
+  const tab = new URLSearchParams(location.search).get('tab') || '';
+  const allowed = IS_TEACHER
+    ? new Set(['classes', 'homework', 'analysis', 'me'])
+    : new Set(['homework', 'practice', 'mistakes', 'me']);
+  return allowed.has(tab) ? tab : '';
 })();
 
 /* ---------------- 外观（深色 / 浅色） ---------------- */
@@ -104,6 +120,7 @@ const state = {
   mistakeCategory: 'all',
   answer: null,
   sheetMode: 'idle',
+  joinCode: '',
   rate: Number(localStorage.getItem('sd_rate') || 1),
   // 教师端缓存
   classes: [],
@@ -153,6 +170,26 @@ async function sha256Hex(buffer) {
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// CRC32 查表：zip 里每个文件都带 CRC 校验值，解压后必须核对，
+// 否则半截下载 / 被网络设备改写过的包会被当成正常试卷解析，报错报在很远的地方。
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 // 极简 zip 读取：只处理本地试卷包（store / deflate，无加密）。
 async function unzip(buffer) {
   const view = new DataView(buffer);
@@ -164,11 +201,22 @@ async function unzip(buffer) {
 
   const count = view.getUint16(eocd + 10, true);
   let offset = view.getUint32(eocd + 16, true);
+  // Zip64 标记位（0xFFFF / 0xFFFFFFFF）说明条目数或偏移超出 32 位，这里不做完整 Zip64 解析，
+  // 直接给出能看懂的提示，别让它走到后面的越界判断去报"格式异常"。
+  if (count === 0xffff || offset === 0xffffffff) {
+    throw new Error('试卷包过大，当前版本无法解压，请联系老师换一套卷。');
+  }
+  if (offset + 46 * count > buffer.byteLength) throw new Error('试卷包格式异常。');
   const files = new Map();
 
   for (let i = 0; i < count; i++) {
-    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    // 以前这里是 break：中央目录一旦错位就静默返回半份试卷，学生看到的是空白的题目。
+    if (offset + 46 > buffer.byteLength || view.getUint32(offset, true) !== 0x02014b50) {
+      throw new Error('试卷包格式异常。');
+    }
+    const flags = view.getUint16(offset + 8, true);
     const method = view.getUint16(offset + 10, true);
+    const crc = view.getUint32(offset + 16, true);
     const compressedSize = view.getUint32(offset + 20, true);
     const nameLength = view.getUint16(offset + 28, true);
     const extraLength = view.getUint16(offset + 30, true);
@@ -177,28 +225,43 @@ async function unzip(buffer) {
     const name = new TextDecoder().decode(new Uint8Array(buffer, offset + 46, nameLength));
     offset += 46 + nameLength + extraLength + commentLength;
 
+    if (flags & 0x1) throw new Error('试卷包格式异常。'); // 加密包不支持
     if (name.endsWith('/')) continue;
+    if (localOffset + 30 > buffer.byteLength) throw new Error('试卷包格式异常。');
+
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
     const start = localOffset + 30 + localNameLength + localExtraLength;
+    if (start + compressedSize > buffer.byteLength) throw new Error('试卷包格式异常。');
     const data = new Uint8Array(buffer, start, compressedSize);
 
+    let bytes;
     if (method === 0) {
-      files.set(name, new Blob([data]));
+      bytes = data;
     } else if (method === 8) {
       if (typeof DecompressionStream === 'undefined') {
         // 安卓要 Chrome 80+，iOS 要 16.4+；老系统只能做不带试卷包的单题练习。
         throw new Error('当前系统版本不支持解压试卷，请升级系统后重试。');
       }
       const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      files.set(name, new Blob([await new Response(stream).arrayBuffer()]));
+      try {
+        bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (e) {
+        throw new Error('试卷包解压失败，请重新下载。');
+      }
+    } else {
+      throw new Error('试卷包格式异常。');
     }
+
+    if (crc32(bytes) !== crc) throw new Error('试卷包校验失败，请重新下载。');
+    files.set(name, new Blob([bytes]));
   }
 
   return files;
 }
 
 async function ensurePaper(paperId, expectedSha) {
+  if (!paperId) throw new Error('试卷包不存在。');
   const cacheKey = `sd_paper_${paperId}`;
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
@@ -208,9 +271,20 @@ async function ensurePaper(paperId, expectedSha) {
   } catch { }
 
   toast('正在下载试卷…', 4000);
-  const response = await fetch(`/api/papers/${encodeURIComponent(paperId)}/package`, {
-    headers: state.token ? { Authorization: 'Bearer ' + state.token } : {}
-  });
+  let response;
+  try {
+    // 这里以前是裸 fetch：token 过期时既不清账号也不提示，学生只会一直看到「下载失败」。
+    response = await fetch(`/api/papers/${encodeURIComponent(paperId)}/package`, {
+      headers: state.token ? { Authorization: 'Bearer ' + state.token } : {}
+    });
+  } catch (e) {
+    throw new Error('无法连接服务器，请检查网络。');
+  }
+  if (response.status === 401) {
+    signOut(true);
+    throw new Error('登录已失效，请重新登录。');
+  }
+  if (response.status === 404) throw new Error('试卷包不存在。');
   if (!response.ok) throw new Error('试卷下载失败，请重试。');
 
   const buffer = await response.arrayBuffer();
@@ -236,10 +310,36 @@ async function ensurePaper(paperId, expectedSha) {
 
   try {
     localStorage.setItem(cacheKey, JSON.stringify({ sha: expectedSha || '', paper }));
-  } catch {
-    // 本地空间不足时只用内存里的这一份。
+  } catch (e) {
+    // 本地空间不足（整卷 20-40 张图转 base64，很容易撞上 5MB 上限）：
+    // 先清掉所有旧试卷包再试一次，还不行就只用内存里的这一份。
+    // 这里必须留下日志和提示，不能像以前那样 catch 掉当没发生——否则
+    // 学生每次进同一份作业都要重新下载，而没人知道为什么。
+    console.warn('sd: 试卷包写入 localStorage 失败', e);
+    purgePaperCache(cacheKey);
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify({ sha: expectedSha || '', paper }));
+    } catch (e2) {
+      console.warn('sd: 试卷包仍然写不进去，本次只放在内存里', e2);
+      if (!ensurePaper.warned) {
+        ensurePaper.warned = true;
+        toast('手机存储空间不足，试卷不会被缓存，下次进入需要重新下载。', 4000);
+      }
+    }
   }
   return paper;
+}
+
+// 清掉除 keep 以外的所有试卷包缓存（试卷包里塞的是 base64 图片，很容易撑爆 localStorage）。
+function purgePaperCache(keep) {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('sd_paper_') && key !== keep) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch (e) { }
 }
 
 function flattenPaper(paper, questionIds) {
@@ -274,8 +374,9 @@ function flattenPaper(paper, questionIds) {
     }
   }
   if (!list.length && wanted.size) {
-    // 老作业的题号可能已随题库改版失效，退回整卷。
-    return flattenPaper(paper, []);
+    // 老作业的题号可能已随题库改版失效。以前这里直接退回整卷，
+    // 学生会莫名其妙多做十几道不该做的题；现在明确报错，让老师重新布置。
+    throw new Error('这份作业的题目已经更新，请联系老师重新布置。');
   }
   return list;
 }
@@ -316,6 +417,9 @@ function setAuthMode(mode) {
   authMode = mode;
   $$('#authTabs button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
   $('#nameField').classList.toggle('hidden', mode !== 'register');
+  // 教师必须在注册时填邀请码，否则后端一律 403；学生注册不需要，所以只在教师端显示。
+  const inviteField = $('#inviteField');
+  if (inviteField) inviteField.classList.toggle('hidden', !(mode === 'register' && IS_TEACHER));
   $('#authButton').textContent = mode === 'register' ? '注册并登录' : '登录';
   $('#authError').textContent = '';
   $('#passwordInput').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
@@ -325,19 +429,28 @@ async function submitAuth() {
   const name = $('#nameInput').value.trim();
   const phone = $('#phoneInput').value.trim();
   const password = $('#passwordInput').value;
+  const inviteInput = $('#inviteCodeInput');
+  const inviteCode = inviteInput ? inviteInput.value.trim() : '';
   const error = $('#authError');
   error.textContent = '';
 
   if (authMode === 'register' && !name) { error.textContent = '请输入姓名。'; return; }
   if (!/^1[3-9]\d{9}$/.test(phone)) { error.textContent = '请输入有效的 11 位手机号。'; return; }
   if (password.length < 6) { error.textContent = '密码至少 6 位。'; return; }
+  if (authMode === 'register' && IS_TEACHER && !inviteCode) {
+    error.textContent = '请输入学校提供的教师邀请码。';
+    if (inviteInput) inviteInput.focus();
+    return;
+  }
 
   const button = $('#authButton');
   button.disabled = true;
   button.textContent = authMode === 'register' ? '正在注册...' : '正在登录...';
   try {
+    const body = { name, phone, password, role: APP_ROLE };
+    if (inviteCode) body.inviteCode = inviteCode;
     const auth = authMode === 'register'
-      ? await api('/auth/register', { method: 'POST', auth: false, body: { name, phone, password, role: APP_ROLE } })
+      ? await api('/auth/register', { method: 'POST', auth: false, body })
       : await api('/auth/login', { method: 'POST', auth: false, body: { phone, password } });
     if (auth.user.role !== APP_ROLE) {
       localStorage.removeItem('sd_token');
@@ -357,14 +470,43 @@ async function submitAuth() {
   }
 }
 
-function signOut(silent = false) {
+// 退出登录：先通知后端销毁会话（否则 token 在服务器上还活着），
+// 再清掉本机所有学生数据（试卷包、作答草稿），最后一屏清干净。
+async function signOut(silent = false) {
+  const token = state.token;
   state.token = '';
   state.user = null;
   localStorage.removeItem('sd_token');
+  purgeStudentCache();
+
   $('#appScreen').classList.add('hidden');
   $('#loginScreen').classList.remove('hidden');
   $('#passwordInput').value = '';
+  const inviteInput = $('#inviteCodeInput');
+  if (inviteInput) inviteInput.value = '';
   if (!silent) toast('已退出登录');
+
+  if (!token) return;
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token }
+    });
+  } catch (e) {
+    // 局域网断网时也要能退出，本地已经清干净了。
+  }
+}
+
+// 清掉试卷包缓存与作答草稿：这些是上一个学生的数据，退出登录后不能留给下一个人。
+function purgeStudentCache() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('sd_paper_') || key.startsWith('sd_draft_'))) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch (e) { }
 }
 
 async function enterApp() {
@@ -413,7 +555,7 @@ async function switchTab(tab) {
         await renderTeacherAnalysis();
       } else {
         setHeader('我的');
-        renderTeacherMe();
+        await renderTeacherMe();
       }
       return;
     }
@@ -498,9 +640,13 @@ async function openHomework(id) {
 
 async function renderPractice() {
   state.catalog = await api('/practice/catalog');
-  const papers = state.catalog.papers.filter((p) => p.paperTheme !== '课文同步');
-  const sync = state.catalog.papers.filter((p) => p.paperTheme === '课文同步');
-  const types = state.catalog.types;
+  // 以前硬编码 '课文同步'：老师把主题名改成"课文跟读"这类写法后，整块内容就消失了。
+  // 现在按 catalog 里实际出现的主题分组，课文同步那一组单独拎出来排到第二节。
+  const all = state.catalog.papers || [];
+  const isSync = (p) => /课文|同步|跟读/.test(String(p.paperTheme || ''));
+  const sync = all.filter(isSync);
+  const papers = all.filter((p) => !isSync(p));
+  const types = state.catalog.types || [];
 
   const paperCard = (p) => `
     <article class="card paper-card">
@@ -538,8 +684,16 @@ async function startPractice(paperId, type) {
     body: paperId ? { paperId } : { type }
   });
   const key = `practice-${session.paperId || 'type'}-${session.type || 'all'}`;
-  const paper = await ensurePaper(session.paperId, session.packageSha256);
-  const questions = flattenPaper(paper, session.questionIds);
+  // 按题型练习时后端下发的 paperId 是空串，题目直接放在 session.questions 里，
+  // 不需要（也没法）下载试卷包。后端新增 requiresPackage 字段后按它判断；
+  // 字段缺失时按旧后端行为（需要试卷包）处理，两边谁先上线都不会坏。
+  const needPackage = Boolean(session.paperId) && session.requiresPackage !== false;
+  const questions = needPackage
+    ? flattenPaper(await ensurePaper(session.paperId, session.packageSha256), session.questionIds)
+    // 后端直接下发的题目字段叫 instructions，试卷包里叫 section.instruction，
+    // 这里补齐成同一个字段名，后面的渲染/计时逻辑就不用分两套。
+    : (session.questions || []).map((q) => ({ ...q, sectionInstruction: q.instructions }));
+  if (!questions.length) throw new Error('这次练习暂时没有题目，请稍后再试。');
   openAnswer({
     title: session.title,
     subtitle: '专项练习 · 成绩计入学习报告',
@@ -577,8 +731,11 @@ async function renderMistakes() {
   const items = state.mistakes
     .filter((m) => state.mistakeCategory === 'all' || categoryOf(m.type) === state.mistakeCategory)
     .map((m) => {
-      const your = m.type === 'choice' ? optionText(m, m.selectedIndex) : (m.transcript ? '已语音作答' : '未作答');
-      const correct = m.type === 'choice' ? optionText(m, m.correctIndex) : (m.sampleAnswer || '');
+      // 判断客观题必须用 isChoice()：题库里客观题的 type 是 reaction / picture /
+      // dialogue / passage，"choice" 这个字面量一道都没有，直接比字符串会让 140 道
+      // 客观题的错题记录全显示成“未作答”。
+      const your = isChoice(m.type) ? optionText(m, m.selectedIndex) : (m.transcript ? '已语音作答' : '未作答');
+      const correct = isChoice(m.type) ? optionText(m, m.correctIndex) : (m.sampleAnswer || '');
       return `
       <article class="card mistake">
         <div class="top">
@@ -588,7 +745,7 @@ async function renderMistakes() {
           <span style="margin-left:auto" class="pill red">${m.score} / ${m.maxScore}</span>
         </div>
         <div class="q">${esc(m.question)}</div>
-        ${m.imageUrl ? `<div class="image-wrap"><img src="${esc(m.imageUrl)}" alt=""></div>` : ''}
+        ${imageSrcOf(m) ? `<div class="image-wrap"><img src="${esc(imageSrcOf(m))}" alt=""></div>` : ''}
         <div class="answer-box">
           <div class="row"><b>你的作答：</b>${esc(your)}</div>
           ${correct ? `<div class="row" style="color:var(--green)"><b>参考答案：</b>${esc(correct)}</div>` : ''}
@@ -647,11 +804,38 @@ async function renderMe() {
       <div class="section-head"><div><h2>提交记录</h2><p>点击查看完整答卷</p></div></div>
       <div class="history">${history || '<div class="empty">完成第一份作业后，这里会生成学习记录。</div>'}</div>
     </section>
+    <section class="section">
+      <div class="section-head"><div><h2>加入班级</h2><p>输入老师给的班级邀请码</p></div></div>
+      <div class="card">
+        <label class="field"><span>班级邀请码</span>
+          <input id="joinCodeInput" maxlength="12" autocapitalize="characters" autocomplete="off"
+            placeholder="例如 7K2M9A" value="${esc(state.joinCode || '')}"></label>
+        <button class="btn primary block" data-action="join-class">加入班级</button>
+        <p class="small" style="margin:10px 2px 0">加入后，老师布置的作业会出现在「作业」里。</p>
+      </div>
+    </section>
     ${themeSection()}
     <section class="section">
       <button class="btn danger block" data-action="logout">退出登录</button>
-      <p class="small" style="text-align:center;margin-top:10px">声动 · 手机端 ${location.origin}</p>
+      <p class="small" style="text-align:center;margin-top:10px">声动 · 手机端 ${esc(location.origin)}</p>
     </section>`;
+}
+
+// 学生加入班级：POST /api/classes/join { joinCode }，成功后刷新作业列表。
+async function joinClass() {
+  const input = $('#joinCodeInput');
+  const joinCode = (input ? input.value : '').trim().toUpperCase();
+  if (!joinCode) {
+    toast('请输入班级邀请码。');
+    if (input) input.focus();
+    return;
+  }
+  state.joinCode = joinCode;
+  const classroom = await api('/classes/join', { method: 'POST', body: { joinCode } });
+  state.joinCode = '';
+  state.homework = [];
+  toast(`已加入「${classroom?.name || '班级'}」`);
+  await switchTab('homework');
 }
 
 function dimensionBar(name, value) {
@@ -869,7 +1053,10 @@ function saveDraft() {
   if (!a || a.submitted) return;
   try {
     localStorage.setItem(draftStorageKey(a.key), JSON.stringify(a.answers));
-  } catch { /* 忽略存储失败 */ }
+  } catch (e) {
+    // 手机存储满了草稿就存不下：不能静默，否则「切走再回来发现答案没了」永远查不出原因。
+    console.warn('sd: 草稿写入 localStorage 失败', e);
+  }
 }
 
 function clearDraft(key) {
@@ -931,32 +1118,45 @@ function startMobileTimer(question) {
   const newSection = a.lastSectionId !== question.sectionId;
   a.lastSectionId = question.sectionId;
   const phase = newSection && question.sectionInstruction ? 'intro' : (prepOf(question) > 0 ? 'prep' : 'answer');
+  const total = phase === 'intro' ? 8 : phase === 'prep' ? prepOf(question) : answerOf(question);
+
+  // 用墙钟算剩余时间：手机息屏、切到后台、JS 定时器被节流时，
+  // 之前那套 remaining-- 会白白少走（甚至把 3 分钟的准备时间拖成一分钟），
+  // 学生回来就发现没时间了。现在每秒用 Date.now() 与开始时刻重算。
   mobileTimer = {
     index: a.index,
     phase,
-    remaining: phase === 'intro' ? 8 : phase === 'prep' ? prepOf(question) : answerOf(question),
+    deadline: Date.now() + total * 1000,
+    remainMs: total * 1000,
     handle: null
   };
+
+  const remainSeconds = () => Math.max(0, Math.ceil(mobileTimer.remainMs / 1000));
 
   const paint = () => {
     const label = mobileTimer.phase === 'intro' ? '阅读说明'
       : mobileTimer.phase === 'prep' ? '准备' : (question.type === 'read' || question.type === 'imitate' ? '朗读' : '答题');
-    const m = Math.floor(mobileTimer.remaining / 60);
-    const s = mobileTimer.remaining % 60;
+    const left = remainSeconds();
+    const m = Math.floor(left / 60);
+    const s = left % 60;
     $('#sheetProgress').textContent = `${a.index + 1} / ${a.questions.length} · ${label} ${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const resetPhase = (nextPhase) => {
+    mobileTimer.phase = nextPhase;
+    const t = nextPhase === 'prep' ? prepOf(question) : answerOf(question);
+    mobileTimer.deadline = Date.now() + t * 1000;
+    mobileTimer.remainMs = t * 1000;
+    paint();
   };
 
   const advancePhase = () => {
     if (mobileTimer.phase === 'intro') {
-      mobileTimer.phase = prepOf(question) > 0 ? 'prep' : 'answer';
-      mobileTimer.remaining = mobileTimer.phase === 'prep' ? prepOf(question) : answerOf(question);
-      paint();
+      resetPhase(prepOf(question) > 0 ? 'prep' : 'answer');
       return;
     }
     if (mobileTimer.phase === 'prep') {
-      mobileTimer.phase = 'answer';
-      mobileTimer.remaining = answerOf(question);
-      paint();
+      resetPhase('answer');
       autoSpeakIfNative(question);
       return;
     }
@@ -966,19 +1166,30 @@ function startMobileTimer(question) {
 
   paint();
   autoSpeakIfNative(question);
-  mobileTimer.handle = setInterval(() => {
+
+  const tick = () => {
     if (!mobileTimer || mobileTimer.index !== state.answer?.index) {
       stopMobileTimer();
       return;
     }
-    if (timerPaused) return;
-    if (mobileTimer.remaining > 0) {
-      mobileTimer.remaining--;
+    if (timerPaused) {
+      // 暂停时把 deadline 一直往前推，恢复后从剩余秒数继续，不会一次性扣掉暂停时长。
+      mobileTimer.deadline = Date.now() + mobileTimer.remainMs;
+      return;
+    }
+    mobileTimer.remainMs = mobileTimer.deadline - Date.now();
+    if (mobileTimer.remainMs > 0) {
       paint();
       return;
     }
+    mobileTimer.remainMs = 0;
     advancePhase();
-  }, 1000);
+  };
+
+  // 切后台/回前台时立刻用墙钟重算一次：WebView 冻结定时器期间不会 tick，
+  // 不重算的话回来看到的还是离开时的秒数。
+  mobileTimer.tick = tick;
+  mobileTimer.handle = setInterval(tick, 1000);
 }
 
 // 安卓壳子里可以直接调用原生语音识别；普通浏览器没有用户手势不能自动开麦。
@@ -994,6 +1205,18 @@ function autoSpeakIfNative(question) {
 
 function currentAnswer() {
   return state.answer?.answers[state.answer.index];
+}
+
+// 题目图片地址有两种来源：
+//  - 下载过试卷包：ensurePaper 已经把 assets/xxx.png 换成了 dataURL，直接能用；
+//  - 按题型专项练习（没有试卷包）：后端下发的还是 assets/xxx.png 相对路径。
+//    图片本身只存在于服务端程序集的嵌入资源里，由 GET /m/assets/{name} 兜底提供。
+//    注意 picture 题的选项就是 5 张图，取不到图等于没法作答，所以这里必须真的去取。
+function imageSrcOf(q) {
+  const src = q && q.imageUrl ? String(q.imageUrl) : '';
+  if (!src) return '';
+  // assets/xxx.png 是相对 /m/ 的地址，正好落在 /m/assets/{name} 这条路由上。
+  return src;
 }
 
 function renderQuestion() {
@@ -1019,23 +1242,20 @@ function renderQuestion() {
     <h3 class="q-title">${esc(heading)}</h3>
     ${showQuestionText ? `<div class="q-text">${esc(q.question)}</div>` : ''}
     ${q.questionZh && !isRead(q.type) ? `<div class="q-zh">${esc(q.questionZh)}</div>` : ''}
-    ${q.imageUrl ? `
+    ${imageSrcOf(q) ? `
       <div class="image-wrap">
-        <img src="${esc(q.imageUrl)}" alt="题目图片">
+        <img src="${esc(imageSrcOf(q))}" alt="题目图片">
       </div>` : ''}
-    ${hasAudio ? (isChoice(q.type) ? `
+    ${hasAudio ? `
       <div class="player">
-        <span class="small">听力材料会自动播放三遍，不能手动播放。</span>
-      </div>` : `
-      <div class="player">
-        <button class="btn primary" data-action="play">播放听力</button>
+        <button class="btn primary" data-action="play" type="button">▶ 播放听力</button>
         <select id="rateSelect" aria-label="语速">
           <option value="0.8"${state.rate === 0.8 ? ' selected' : ''}>0.8×</option>
           <option value="1"${state.rate === 1 ? ' selected' : ''}>1.0×</option>
           <option value="1.2"${state.rate === 1.2 ? ' selected' : ''}>1.2×</option>
         </select>
-        <span class="small">可以反复播放</span>
-      </div>`) : ''}
+        <span class="small">${isChoice(q.type) ? '进入会自动播放三遍，听不清可以点按钮再听' : '可以反复播放'}</span>
+      </div>` : ''}
     ${isRead(q.type) && q.passage ? `<div class="passage">${esc(q.passage)}</div>` : ''}
     ${!isChoice(q.type) && !isRead(q.type) && q.question && q.type !== 'topic' && q.type !== 'describe'
       ? `<div class="q-text">${esc(q.question)}</div>` : ''}
@@ -1051,11 +1271,38 @@ function renderQuestion() {
           </button>`).join('')}
       </div>` : `
       <div class="transcript-wrap">
-        <div class="status-line" id="answerStatus">${answerStatus(ans)}</div>
+        <!-- 口语题必须能直接打字：教室嘈杂、麦克风被占用、浏览器不支持语音识别时，
+             学生至少还能把答案写出来，否则这道题永远是空白。 -->
+        <textarea id="transcriptInput" rows="5" autocomplete="off" autocapitalize="off" spellcheck="false"
+          placeholder="可以点下方圆钮录音，也可以直接把英文答案输入在这里">${esc(ans.transcript || '')}</textarea>
+        <div class="transcript-tools">
+          <div class="status-line" id="answerStatus">${answerStatus(ans)}</div>
+          <span class="small" id="transcriptCount">${(ans.transcript || '').length} 字</span>
+          <button class="btn ghost" data-action="speech" type="button">🎤 语音输入</button>
+          <button class="btn ghost" data-action="clear" type="button">清空</button>
+        </div>
       </div>`}
   `;
 
   $('#sheetBody').innerHTML = html;
+
+  // 图片取不到时不能只说一句“按文字作答”：picture 题的选项就是 A–E 五张图
+  // （options 里存的是空字符串），没有图这道题根本无从作答，必须让学生知道要喊老师。
+  $$('#sheetBody .image-wrap img').forEach((img) => {
+    img.addEventListener('error', () => {
+      const wrap = img.closest('.image-wrap');
+      if (!wrap) return;
+      const blindChoice = isChoice(q.type) && !(q.options || []).some((opt) => String(opt || '').trim());
+      wrap.innerHTML = blindChoice
+        ? '<p class="small">这道题的图片没加载出来，看不到 A–E 选项就没法作答。请先退出重进；还是不行就先跳过，课后告诉老师。</p>'
+        : '<p class="small">这道题的图片暂时无法显示，按文字作答即可。</p>';
+    });
+  });
+
+  // 换题先把上一题没播完的听力停掉，并作废它的自动播放循环，
+  // 否则在新题上会听到上一题的材料（循环里靠 autoPlayToken 判断）。
+  stopSpeaking();
+  autoPlayToken++;
 
   // 听力题进入即自动播放三遍。
   const listening = a.questions[a.index];
@@ -1124,6 +1371,8 @@ function circleTap() {
   if (speechActive) {
     const bridge = nativeBridge();
     if (bridge && bridge.stopSpeech) bridge.stopSpeech();
+    // 浏览器识别器也要真停，否则圆钮变回麦克风了、识别还在后台跑。
+    stopLocalRecognition();
     speechActive = false;
     paintCircle();
     return;
@@ -1195,9 +1444,17 @@ function handleAnswerAction(el) {
 
 function answerStatus(ans) {
   // 识别文本只用于评分，不展示给学生。
-  if ((ans.transcript || '').trim()) return '已录音，可以重录。';
+  if ((ans.transcript || '').trim()) return '已记录，可以修改文字或重录。';
   const bridge = nativeBridge();
-  return bridge && bridge.startSpeech ? '正在自动录音，点左下角圆钮可停止或重录。' : '点左下角圆钮开始录音。';
+  return bridge && bridge.startSpeech
+    ? '正在自动录音，点左下角圆钮可停止或重录；也可以直接打字。'
+    : '点左下角圆钮录音，或直接在上面输入英文答案。';
+}
+
+// 字数提示：学生要看到自己到底写了多少，避免"以为录进去了其实是空的"。
+function paintTranscriptCount(ans) {
+  const el = $('#transcriptCount');
+  if (el) el.textContent = `${((ans && ans.transcript) || '').length} 字`;
 }
 
 function questionHeading(q) {
@@ -1250,40 +1507,97 @@ function stopSpeaking() {
 }
 
 const autoPlayed = new Set();
+const autoPlayFailed = new Set();
+let autoPlayToken = 0;
 
+// 有没有任何一种能出声的通道（原生桥 / 浏览器语音合成）。
+function canSpeak() {
+  const bridge = nativeBridge();
+  if (bridge && bridge.speak) return true;
+  return 'speechSynthesis' in window;
+}
+
+// 播不出来时把提示改成可点击的说法，并把按钮文案换成「再听一遍」。
+// 按钮本身在 renderQuestion 里是**无条件**渲染的（只要这道题有听力材料），
+// 所以任何失败路径下学生都一定能自己点一次。
+function markAudioUnavailable(message) {
+  const hint = $('#sheetBody .player .small');
+  if (hint) hint.textContent = message;
+  const btn = $('#sheetBody .player [data-action="play"]');
+  if (btn) btn.textContent = '▶ 再听一遍';
+}
+
+// 播放一遍。resolve(true) 表示真的播完了，resolve(false) 表示没能出声
+// （浏览器策略拦截、TTS 不可用、静音等）。以前无论成败都 resolve()，
+// 上层只能认为"已经播过"，于是整道题再也发不出声音。
 function speakOnce(text, rate) {
   return new Promise((resolve) => {
     const bridge = nativeBridge();
     if (bridge && bridge.speak) {
-      bridge.speak(text, rate || 1);
+      try {
+        bridge.speak(text, rate || 1);
+      } catch (e) {
+        resolve(false);
+        return;
+      }
       // 原生桥没有结束回调，按词数估时长。
       const words = (text.match(/[A-Za-z][A-Za-z']*/g) || []).length;
-      setTimeout(resolve, Math.max(2500, words / 2.2 * 1000 + 800));
+      setTimeout(() => resolve(true), Math.max(2500, words / 2.2 * 1000 + 800));
       return;
     }
     if (!('speechSynthesis' in window)) {
-      resolve();
+      resolve(false);
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'en-US';
-    utter.rate = rate || 1;
-    const voice = window.speechSynthesis.getVoices().find((v) => /^en/i.test(v.lang));
-    if (voice) utter.voice = voice;
-    utter.onend = () => resolve();
-    utter.onerror = () => resolve();
-    window.speechSynthesis.speak(utter);
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = rate || 1;
+      const voice = window.speechSynthesis.getVoices().find((v) => /^en/i.test(v.lang));
+      if (voice) utter.voice = voice;
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(watchdog);
+        resolve(ok);
+      };
+      // 兜底：某些机型既不触发 onend 也不触发 onerror，不设看门狗会永远卡住，
+      // 学生看到的是"题目卡死在第一条"。
+      const watchdog = setTimeout(() => done(false), Math.max(6000, text.length * 90));
+      utter.onend = () => done(true);
+      utter.onerror = () => done(false);
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      resolve(false);
+    }
   });
 }
 
 async function autoPlayListening(q, key) {
-  if (!q || !isChoice(q.type) || autoPlayed.has(key)) return;
+  if (!q || !isChoice(q.type)) return;
+  if (autoPlayed.has(key) || autoPlayFailed.has(key)) return;
   const text = buildSpeechText(q);
   if (!text) return;
-  autoPlayed.add(key);
+  if (!canSpeak()) {
+    autoPlayFailed.add(key);
+    markAudioUnavailable('当前浏览器不能自动播放听力，请点「▶ 播放听力」。');
+    return;
+  }
+  const token = ++autoPlayToken;
   for (let round = 0; round < 3; round++) {
-    await speakOnce(text, state.rate);
+    if (token !== autoPlayToken) return; // 已经换题，别再往下播
+    const ok = await speakOnce(text, state.rate);
+    if (token !== autoPlayToken) return;
+    if (!ok && round === 0) {
+      // 第一遍就没出声：多半是被自动播放策略拦了。不要登记 autoPlayed，
+      // 同时告诉学生按按钮再听一遍——以前这里什么都不说，学生一进页面就永久没声音。
+      autoPlayFailed.add(key);
+      markAudioUnavailable('自动播放被浏览器拦下了，请点「▶ 播放听力」再听一遍。');
+      return;
+    }
+    if (round === 0) autoPlayed.add(key);
     if (round < 2) await new Promise((r) => setTimeout(r, 700));
   }
 }
@@ -1306,39 +1620,61 @@ function speak(text, rate) {
   utter.rate = rate || 1;
   const voice = window.speechSynthesis.getVoices().find((v) => /^en/i.test(v.lang));
   if (voice) utter.voice = voice;
+  utter.onerror = () => toast('播放失败，请再点一次「播放听力」。');
   window.speechSynthesis.speak(utter);
 }
 
-function appendTranscript(text) {
-  const ans = currentAnswer();
-  if (!ans || !text) return;
-  ans.transcript = ((ans.transcript || '') + ' ' + text).trim();
+// 语音识别结果回来后要落到"开始录音时的那道题"上，否则切题时会串到下一题。
+let speechTarget = null;
+let activeRecognition = null;
+
+function speechTargetOf() {
+  const a = state.answer;
+  if (!a) return null;
+  const q = a.questions[a.index];
+  return { index: a.index, questionId: q ? q.id : null };
+}
+
+function appendTranscript(text, target) {
+  const a = state.answer;
+  if (!a || !text) return;
+  const want = target || speechTarget || speechTargetOf();
+  if (!want) return;
+  // 结果回来时可能已经换到别的题了，丢掉，别写进别人身上。
+  if (want.index !== a.index) return;
+  const ans = a.answers[want.index];
+  if (!ans) return;
+  if (want.questionId && ans.questionId !== want.questionId) return;
+
+  const sep = (ans.transcript || '').trim() ? ' ' : '';
+  ans.transcript = ((ans.transcript || '') + sep + text).trim();
+  // 输入框里的文字要同步，否则学生看到框是空的心慌。
+  const input = $('#transcriptInput');
+  if (input && input.value.trim() !== ans.transcript) input.value = ans.transcript;
   const statusEl = $('#answerStatus');
   if (statusEl) statusEl.textContent = answerStatus(ans);
+  paintTranscriptCount(ans);
   saveDraft();
-  // 说完自动下一题。
-  const from = state.answer ? state.answer.index : -1;
-  setTimeout(() => {
-    if (state.answer && state.answer.index === from) goQuestion(1);
-  }, 800);
+  // 不再说完就自动跳题：学生常常要再补一句，跳走了就只能点回来。
+  // 下一题请点底栏的「下一题」。
 }
 
 /* 安卓 App 通过原生语音识别回调这两个方法。 */
 window.__sdSpeechResult = (text) => {
   speechActive = false;
   paintCircle();
-  appendTranscript(text);
-  toast('已录音，可以重录。');
+  appendTranscript(text, speechTarget);
+  toast('已记录，可以重录。');
 };
 window.__sdSpeechError = (message) => {
   speechActive = false;
   paintCircle();
-  const text = message || '语音识别没有成功，请重新录音。';
+  const short = message || '语音识别没有成功，请重新录音。';
   // 先写状态行：toast 只是闪一下，状态行才是学生真正看得到的。
   const statusEl = $('#answerStatus');
-  if (statusEl) statusEl.textContent = text;
-  console.log('sdSpeechError: ' + text);
-  toast(text);
+  if (statusEl) statusEl.textContent = short;
+  console.log('sdSpeechError: ' + short);
+  toast(short.length > 24 ? '语音识别没有成功，请重录或直接输入。' : short);
 };
 /* 原生侧的准备进度，例如首次加载离线模型。 */
 window.__sdSpeechState = (message) => {
@@ -1350,28 +1686,63 @@ window.__sdSpeechState = (message) => {
   }
 };
 
+function stopLocalRecognition() {
+  if (!activeRecognition) return;
+  const rec = activeRecognition;
+  activeRecognition = null;
+  try { rec.stop(); } catch (e) { }
+  try { rec.abort(); } catch (e) { }
+}
+
 function startSpeechInput() {
   const bridge = nativeBridge();
   if (bridge && bridge.startSpeech) {
+    speechTarget = speechTargetOf();
     toast('请开始说英语…');
     bridge.startSpeech();
     return;
   }
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
-    toast('当前浏览器不支持语音输入，请直接输入英文。');
+    toast('当前浏览器不支持语音输入，请直接在输入框里写答案。');
     return;
   }
+  // 上一次识别可能还挂着，先收掉，否则两个识别器抢麦克风。
+  stopLocalRecognition();
+  speechTarget = speechTargetOf();
   try {
     const rec = new Recognition();
     rec.lang = 'en-US';
     rec.interimResults = false;
     rec.maxAlternatives = 1;
-    rec.onresult = (event) => appendTranscript(event.results[0][0].transcript);
-    rec.onerror = () => toast('语音识别没有成功，请直接输入。');
+    const target = speechTarget;
+    rec.onresult = (event) => {
+      const text = event.results[0] && event.results[0][0] ? event.results[0][0].transcript : '';
+      appendTranscript(text, target);
+    };
+    rec.onerror = () => {
+      if (activeRecognition === rec) activeRecognition = null;
+      // 识别结束后圆钮要变回麦克风，否则学生以为还在录音、再点也没反应。
+      speechActive = false;
+      paintCircle();
+      const statusEl = $('#answerStatus');
+      if (statusEl) statusEl.textContent = '语音识别没有成功，可以直接在输入框里写答案。';
+      toast('语音识别没有成功，请直接输入。');
+    };
+    rec.onend = () => {
+      if (activeRecognition === rec) activeRecognition = null;
+      if (activeRecognition === null) {
+        speechActive = false;
+        paintCircle();
+      }
+    };
+    activeRecognition = rec;
     rec.start();
+    speechActive = true;
+    paintCircle();
     toast('请开始说英语...');
-  } catch {
+  } catch (e) {
+    activeRecognition = null;
     toast('语音输入启动失败，请直接输入。');
   }
 }
@@ -1381,11 +1752,16 @@ function goQuestion(delta) {
   if (!a) return;
   saveDraft();
   // 上一题可能还在录音，先停掉，否则新一题的 startSpeech 会被原生侧的运行态挡掉。
+  // 浏览器里的识别器同样要真停，不然它继续跑会把结果串到下一题。
   const bridge = nativeBridge();
   if (bridge && bridge.stopSpeech) bridge.stopSpeech();
+  stopLocalRecognition();
+  speechTarget = null;
   speechActive = false;
   closeSettings();
-  a.index = Math.max(0, Math.min(a.questions.length - 1, a.index + delta));
+  const next = Math.max(0, Math.min(a.questions.length - 1, a.index + delta));
+  if (next === a.index) return; // 已经在第一题/最后一题，别白重绘、白重播听力
+  a.index = next;
   renderQuestion();
   $('#sheetBody').scrollTop = 0;
 }
@@ -1483,6 +1859,13 @@ function closeSheet() {
   state.answer = null;
   state.sheetMode = 'idle';
   stopSpeaking();
+  // 关掉答题面板时别让麦克风和听力循环继续跑（学生回到列表页还能被录音很吓人）。
+  const bridge = nativeBridge();
+  if (bridge && bridge.stopSpeech) bridge.stopSpeech();
+  stopLocalRecognition();
+  speechTarget = null;
+  speechActive = false;
+  autoPlayToken++;
 }
 
 /* ---------------- 事件 ---------------- */
@@ -1545,6 +1928,9 @@ function bindEvents() {
           toast('作业已发布');
           await renderTeacherHomework();
         } finally { el.disabled = false; }
+      } else if (action === 'join-class') {
+        el.disabled = true;
+        try { await joinClass(); } finally { el.disabled = false; }
       } else if (action === 'start-paper') await startPractice(el.dataset.paper, null);
       else if (action === 'start-type') await startPractice(null, el.dataset.type);
       else if (action === 'mistake-cat') {
@@ -1581,21 +1967,25 @@ function bindEvents() {
       ans.selectedIndex = Number(el.dataset.index);
       $$('.option', $('#sheetBody')).forEach((o) => o.classList.toggle('selected', Number(o.dataset.index) === ans.selectedIndex));
       saveDraft();
-      // 点完选项自动下一题（最后一题不动）。
-      const from = state.answer.index;
-      setTimeout(() => {
-        if (state.answer && state.answer.index === from) goQuestion(1);
-      }, 350);
+      // 以前是 350ms 后自动跳题：点错了也来不及改，手指一抖题就飞走了。
+      // 现在改成底栏「下一题」，学生看清自己的选择再走。
     } else if (action === 'play') {
-      speak(buildSpeechText(state.answer.questions[state.answer.index]), state.rate);
+      const current = state.answer ? state.answer.questions[state.answer.index] : null;
+      if (!current) return;
+      const text = buildSpeechText(current);
+      if (!text) { toast('这道题没有听力材料。'); return; }
+      // 手动播放成功一次就把失败标记清掉，之后切回这题还能自动播。
+      autoPlayFailed.delete(`${state.answer.key}-${state.answer.index}`);
+      speak(text, state.rate);
     } else if (action === 'speech') {
       startSpeechInput();
     } else if (action === 'clear' && ans) {
       ans.transcript = '';
       const input = $('#transcriptInput');
-      if (input) input.value = '';
+      if (input) { input.value = ''; input.focus(); }
       const status = $('#answerStatus');
       if (status) status.textContent = answerStatus(ans);
+      paintTranscriptCount(ans);
       saveDraft();
     }
   });
@@ -1614,6 +2004,7 @@ function bindEvents() {
       ans.transcript = e.target.value;
       const status = $('#answerStatus');
       if (status) status.textContent = answerStatus(ans);
+      paintTranscriptCount(ans);
       clearTimeout(state.draftTimer);
       state.draftTimer = setTimeout(saveDraft, 400);
     }
@@ -1628,20 +2019,45 @@ function bindEvents() {
     handleAnswerAction(el);
   });
 
+  // 回到前台立刻重算计时：息屏时定时器被冻结，不能等下一次 tick。
+  const resyncTimer = () => {
+    if (mobileTimer && typeof mobileTimer.tick === 'function') mobileTimer.tick();
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) saveDraft();
+    else resyncTimer();
   });
+  window.addEventListener('pagehide', resyncTimer);
+  window.addEventListener('pageshow', resyncTimer);
+  window.addEventListener('focus', resyncTimer);
   window.addEventListener('beforeunload', saveDraft);
 }
 
 /* ---------------- 启动 ---------------- */
+
+// Service Worker 注册：只做特性检测，不再卡 https/localhost。
+// - 校园局域网是 http://192.168.x.x，浏览器在非安全上下文里**根本不提供**
+//   navigator.serviceWorker（属性是 undefined，不是"注册失败"），这里直接跳过；
+// - 万一某个 WebView 提供了 API 却在注册时抛 SecurityError，也由下面的
+//   catch 吞掉——注册不上就当没有离线缓存，绝不影响学生做题。
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker) return;
+  try {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // 有新版本就静默拉一次，老师更新页面后学生下次打开即生效。
+      if (reg && reg.update) reg.update().catch(() => { });
+    }).catch(() => { });
+  } catch (e) { }
+}
 
 function formatDate(value) {
   if (!value) return '';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const md = `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  // 跨年时要带年份，否则"1月5日"看不出是哪一年的作业。
+  return d.getFullYear() === new Date().getFullYear() ? md : `${d.getFullYear()}年${md}`;
 }
 
 async function boot() {
@@ -1680,9 +2096,11 @@ async function boot() {
   bindEvents();
   setAuthMode('login');
 
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+  // 离线缓存只当"锦上添花"：校园局域网是 http://192.168.x.x，
+  // 浏览器在非安全上下文里根本不提供 navigator.serviceWorker（这个属性是 undefined，
+  // 不是注册失败）。所以这里只做特性检测，拿不到就跳过——
+  // 没有 SW 时页面照常在线使用，只是断网打不开，不能为了 SW 去挡住学生做题。
+  registerServiceWorker();
 
   if (!state.token) return;
   try {

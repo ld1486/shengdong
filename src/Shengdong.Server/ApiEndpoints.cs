@@ -20,11 +20,11 @@ public static class ApiEndpoints
             time = DateTime.UtcNow
         }));
 
+        // /api/health 是给运维和客户端探活用的公开接口，
+        // 不暴露题库题目数与用户数这类可以推断出使用规模的信息。
         app.MapGet("/api/health", () => Results.Json(new
         {
             status = "ok",
-            questions = store.CountQuestions(),
-            users = store.CountUsers(),
             time = DateTime.UtcNow
         }));
 
@@ -95,7 +95,7 @@ public static class ApiEndpoints
             return Results.Ok(new AuthResponse { Token = token, User = user.ToDto() });
         });
 
-        app.MapPost("/api/auth/login", (LoginRequest? request) =>
+        app.MapPost("/api/auth/login", (LoginRequest? request, HttpContext context) =>
         {
             if (request is null)
             {
@@ -105,8 +105,12 @@ public static class ApiEndpoints
             var phone = (request.Phone ?? "").Trim();
             var password = request.Password ?? "";
             var throttleKey = phone.Length > 0 ? phone : "unknown";
+            // 手机号维度挡单账号爆破，IP 维度挡同一台机器换号刷。
+            // 两者都要查：手机号没锁但 IP 已锁时同样拒绝。
+            var throttleAddress = ClientAddressOf(context);
 
-            if (Throttle.IsLocked(throttleKey, out var retryAfterSeconds))
+            if (Throttle.IsLocked(ThrottleScope.Phone, throttleKey, out var retryAfterSeconds) ||
+                Throttle.IsLocked(ThrottleScope.Ip, throttleAddress, out retryAfterSeconds))
             {
                 var minutes = Math.Max(1, (int)Math.Ceiling(retryAfterSeconds / 60.0));
                 return Error($"密码错误次数过多，请在 {minutes} 分钟后重试。", 429);
@@ -115,11 +119,13 @@ public static class ApiEndpoints
             var user = PhoneRegex.IsMatch(phone) ? store.GetUserByPhone(phone) : null;
             if (user == null || !PasswordHasher.Verify(password, user.PasswordHash))
             {
-                Throttle.RecordFailure(throttleKey);
+                Throttle.RecordFailure(ThrottleScope.Phone, throttleKey);
+                Throttle.RecordFailure(ThrottleScope.Ip, throttleAddress);
                 return Error("手机号或密码错误。", 401);
             }
 
-            Throttle.Reset(throttleKey);
+            // 只清手机号维度；IP 维度的累计失败保留，避免攻击者夹一次正确密码就重置计数。
+            Throttle.Reset(ThrottleScope.Phone, throttleKey);
             var token = store.CreateSession(user.Id);
             return Results.Ok(new AuthResponse { Token = token, User = user.ToDto() });
         });
@@ -183,6 +189,13 @@ public static class ApiEndpoints
                 if (string.IsNullOrWhiteSpace(paper.Id) || string.IsNullOrWhiteSpace(paper.Title))
                 {
                     return Error("每套试卷都需要 id 和 title。");
+                }
+
+                // 试卷 ID 会拼成 <包目录>\<id>.zip 的磁盘路径，必须当成不可信输入校验：
+                // 否则 id 写成 "..\..\..\evil" 就能把文件写到包目录之外。
+                if (!PaperPackages.IsSafePaperId(paper.Id))
+                {
+                    return Error(PaperPackages.InvalidPaperIdMessage);
                 }
 
                 foreach (var section in paper.Sections)
@@ -267,13 +280,27 @@ public static class ApiEndpoints
                 return Error("请输入班级邀请码。");
             }
 
+            // 班级码只有 6 位，不限制尝试次数就能被脚本逐码试出别人的班。
+            // 按 IP 计数：同机房整班轮流输码，正常错几次不应被锁，所以阈值放到 20。
+            var joinAddress = ClientAddressOf(context);
+            if (Throttle.IsLocked(ThrottleScope.Join, joinAddress, out var joinRetryAfter))
+            {
+                var joinMinutes = Math.Max(1, (int)Math.Ceiling(joinRetryAfter / 60.0));
+                return Error($"邀请码错误次数过多，请在 {joinMinutes} 分钟后重试。", 429);
+            }
+
             var classroom = store.GetClassByCode(code);
             if (classroom == null)
             {
+                Throttle.RecordFailure(ThrottleScope.Join, joinAddress);
+                // 刻意不区分「码不存在」与「已加入」，避免枚举探测成员关系。
                 return Error("班级不存在或邀请码错误。", 404);
             }
 
             store.AddClassMember(classroom.Id, user.Id);
+            // 输对就清零：班级码不是密钥，学生知道正确码本身不构成攻击面；
+            // 反之若不清零，同一机房的出口 IP 一学期累积下来迟早把整班锁死。
+            Throttle.Reset(ThrottleScope.Join, joinAddress);
             return Results.Ok(classroom);
         }).RequireRole(Roles.Student, "只有学生可以加入班级。");
 
@@ -316,7 +343,7 @@ public static class ApiEndpoints
                 return Error("请至少选择一道题。");
             }
 
-            var dueAt = request.DueAt.Kind == DateTimeKind.Utc ? request.DueAt : request.DueAt.ToUniversalTime();
+            var dueAt = NormalizeToUtc(request.DueAt);
             if (dueAt <= DateTime.UtcNow)
             {
                 return Error("截止时间必须晚于当前时间。");
@@ -431,7 +458,7 @@ public static class ApiEndpoints
                 user,
                 questions,
                 request.Answers,
-                DateTime.UtcNow > homework.DueAt);
+                DateTime.UtcNow > NormalizeToUtc(homework.DueAt));
 
             try
             {
@@ -553,7 +580,12 @@ public static class ApiEndpoints
                 Title = session.Title,
                 QuestionIds = session.Questions.Select(question => question.Id).ToList(),
                 PackageSize = package?.Info.Size ?? 0,
-                PackageSha256 = package?.Info.Sha256 ?? ""
+                PackageSha256 = package?.Info.Sha256 ?? "",
+                // 按题型专项练习没有对应试卷包（同题型题目散落在 7 套卷里，每套各 1~5 题），
+                // 没有包就不能让客户端去下载 /api/papers//package（那会拿到 404 "试卷包不存在"）。
+                RequiresPackage = package != null,
+                // 无需下载包时题目必须随会话一起下发，否则客户端无题可做。
+                Questions = package != null ? new List<StudentQuestionDto>() : session.Questions
             });
         }).RequireRole(Roles.Student, "只有学生可以进行专项练习。");
 
@@ -602,5 +634,46 @@ public static class ApiEndpoints
     private static IResult Forbidden(string message)
     {
         return ApiResults.Forbidden(message);
+    }
+
+    /// <summary>
+    /// 把请求体里来的时间统一成 UTC。
+    /// JSON 里 "2025-03-01T08:00:00" 这种不带时区后缀的字符串反序列化出来是
+    /// <see cref="DateTimeKind.Unspecified"/>，如果直接 ToUniversalTime()，
+    /// .NET 会把它当成本机时区（校园服务器一般是东八区）再减 8 小时，
+    /// 结果截止时间比老师填的早 8 小时，学生被判迟到。
+    /// 约定：不带时区的时间按 UTC 解释，带 Z/偏移的按其自身偏移换算。
+    /// </summary>
+    private static DateTime NormalizeToUtc(DateTime value)
+    {
+        return value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
+    }
+
+    /// <summary>
+    /// 取用于 IP 维度节流的来源地址。
+    /// 校园网是纯局域网 HTTP 部署，不经过受信任的反向代理，
+    /// 所以只认 TCP 连接的对端地址，不读 X-Forwarded-For —— 那个头客户端可以随便伪造，
+    /// 读了等于把限流开关交给攻击者。
+    /// </summary>
+    private static string ClientAddressOf(HttpContext context)
+    {
+        var address = context.Connection.RemoteIpAddress;
+        if (address == null)
+        {
+            return "unknown";
+        }
+
+        // IPv4-mapped IPv6 归一成 IPv4，否则同一台机器可能被算成两个键。
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        return address.ToString();
     }
 }

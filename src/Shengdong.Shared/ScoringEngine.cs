@@ -15,28 +15,48 @@ public static class ScoringEngine
     private const double ReadFluencyWeight = 0.2;
     private const double ReadPronunciationWeight = 0.12;
 
-    // 短答 / 情景题（short / situational / 其它非话题题）各维度权重
-    private const double ShortCoverageWeight = 44;
-    private const double ShortRelevanceWeight = 16;
-    private const double ShortCompletenessWeight = 14;
-    private const double ShortFluencyWeight = 20;
-    private const double ShortStructureWeight = 6;
-    private const double ShortAccuracyCoverageWeight = 65;
-    private const double ShortAccuracyRelevanceWeight = 35;
+    // 口头表达题（short / situational / topic / describe）的评分骨架：
+    //   综合分 = 表达力(delivery) × 内容闸门(content gate) × 复读惩罚
+    // 之所以用乘法而不是把「内容」当成一个加权分量，是因为加法模型下
+    // 「说得很流利但完全离题」仍然能靠流利度+结构拿到 50% 以上。
+    // 乘法闸门让「离题」直接压低整体得分，而「切题但简短」只损失一部分。
+    private const double TopicContentFloor = 0.35;
+    private const double ShortContentFloor = 0.40;
+
+    // 表达力内部权重（各自归一化到 1）
+    private const double TopicDeliveryCompletenessWeight = 0.42;
+    private const double TopicDeliveryFluencyWeight = 0.38;
+    private const double TopicDeliveryStructureWeight = 0.20;
+    private const double ShortDeliveryCompletenessWeight = 0.35;
+    private const double ShortDeliveryFluencyWeight = 0.45;
+    private const double ShortDeliveryStructureWeight = 0.20;
+
+    // 完整度：词数达标只解释其中一部分，其余看要点覆盖。
+    // 只按词数算会让「背一段无关的话凑满字数」拿满分。
+    private const double TopicCompletenessWordMix = 0.55;
+    private const double ShortCompletenessWordMix = 0.50;
+
+    // 内容相关性：关键词覆盖与参考答案重合度按此比例合成（两者都有时才混合）
+    private const double KeywordContentBlendWeight = 0.6;
+    private const double SampleContentBlendWeight = 0.4;
+
+    // Accuracy 维度的展示口径
+    private const double AccuracyContentWeight = 0.8;
+    private const double AccuracyVarietyWeight = 0.2;
+
+    // 没有配置任何参考要点 / 参考答案时，内容无法核对：允许给分但封顶，
+    // 避免「无参考题」变成送分题。
+    private const double UnverifiedSpeakingCap = 72;
+
+    // 复读惩罚：把同一两句话重复多遍凑时长不是有效作答。
+    // 惩罚值 = 0.35 + 0.65 × 不重复句占比，最低压到 0.35。
+    private const double RepetitionFloor = 0.35;
+
     private const double ShortPronunciationBase = 70;
     private const double ShortPronunciationConfidenceWeight = 0.22;
     private const double ShortPronunciationCoverageWeight = 8;
     private const int ShortTargetWords = 9;
 
-    // 话题表达题（topic / describe）各维度权重
-    private const double TopicCoverageWeight = 32;
-    private const double TopicCompletenessWeight = 24;
-    private const double TopicFluencyWeight = 22;
-    private const double TopicStructureWeight = 12;
-    private const double TopicAccuracyWeight = 10;
-    private const double TopicAccuracyCoverageWeight = 55;
-    private const double TopicAccuracyRelevanceWeight = 25;
-    private const double TopicAccuracyVarietyWeight = 20; // 原 variety * 100 * 0.2
     private const double TopicPronunciationBase = 68;
     private const double TopicPronunciationConfidenceWeight = 0.24;
     private const double TopicPronunciationCoverageWeight = 8;
@@ -58,10 +78,11 @@ public static class ScoringEngine
     private const double TopicTargetWpm = 118;
     private const double TopicTolerance = 40;
     private const double SpeedInBandWeight = 8;
-    private const double SpeedBelowBase = 60;
-    private const double SpeedBelowWeight = 0.65;
-    private const double SpeedAboveBase = 92;
-    private const double SpeedAboveWeight = 0.55;
+    // 带外衰减的下限。旧实现里带内最低 92、带外却从 60 起算，
+    // 语速只要跌破容差下界（120-36=84 wpm）分数就从 92 断崖到 60，
+    // 学生语速稍慢就丢一大截分。现在改成从 92 连续衰减到下限。
+    private const double SpeedBelowFloor = 40;
+    private const double SpeedAboveFloor = 45;
     private const double SpeedNoData = 28;
 
     // 流利度
@@ -77,13 +98,8 @@ public static class ScoringEngine
     private const double PronunciationAccuracyWeight = 0.78;
     private const double PronunciationConfidenceWeight = 0.22;
 
-    // 空作答（无转写）兜底
+    // 空作答（无转写）兜底：分数直接为 0，这里只保留判定"录音是不是根本没形成"的阈值。
     private const double TooShortThresholdSeconds = 1.2;
-    private const double EmptyFluencyDefaultActive = 0.5;
-    private const double EmptyFluencyActiveWeight = 75;
-    private const double EmptyCompletenessMinDuration = 12;
-    private const double EmptyCompletenessAnswerRatio = 0.55;
-    private const double EmptyCompletenessWeight = 55;
 
     // 语音活跃度阈值
     private const double ActiveLevelThreshold = 0.055;
@@ -224,20 +240,43 @@ public static class ScoringEngine
     {
         var transcript = answer.Transcript ?? "";
         var actualWords = Words(transcript);
-        if (actualWords.Count == 0)
+        if (actualWords.Count == 0 || IsTooShortToCount(answer))
         {
             return EmptyResult(question, answer);
         }
 
-        var expectedWords = Words(question.Passage);
-        var lcs = LcsLength(expectedWords, actualWords);
-        var wordAccuracy = Clamp(lcs / (double)Math.Max(1, expectedWords.Count) * 100, 0, 100);
-        var completeness = Clamp(actualWords.Count / (double)Math.Max(1, expectedWords.Count) * 100, 0, 100);
+        // 朗读题（read）的 passage 与示范音 script 内容一致；跟读题（imitate）
+        // 只有一句 script、没有 passage。旧实现一律取 passage，imitate 的
+        // 比对基准就是空的，分母被兜成 1，于是逐字完美朗读也只拿 0 分。
+        // 这里按 passage → script → 题干 的顺序取第一个非空基准。
+        var reference = FirstNonEmpty(question.Passage, question.Script, question.QuestionText);
+        var expectedWords = Words(reference);
         var fluency = FluencyScore(answer, transcript, "read");
+        var missingWords = MissingWordSamples(reference, transcript);
+
+        double wordAccuracy;
+        double completeness;
+        var hasReference = expectedWords.Count > 0;
+        if (hasReference)
+        {
+            var lcs = LcsLength(expectedWords, actualWords);
+            wordAccuracy = Clamp(lcs / (double)expectedWords.Count * 100, 0, 100);
+            completeness = Clamp(actualWords.Count / (double)expectedWords.Count * 100, 0, 100);
+        }
+        else
+        {
+            // 题库若没有提供任何比对文本，内容无从核对，不能当作读对了给满分。
+            wordAccuracy = 0;
+            completeness = Clamp(actualWords.Count / (double)Math.Max(1, question.AnswerSeconds) * 100, 0, 100);
+        }
+
         var pronunciation = PronunciationScore(answer, wordAccuracy);
         var composite = wordAccuracy * ReadAccuracyWeight + completeness * ReadCompletenessWeight
             + fluency.Score * ReadFluencyWeight + pronunciation * ReadPronunciationWeight;
-        var missingWords = MissingWordSamples(question.Passage, transcript);
+        if (!hasReference)
+        {
+            composite = Math.Min(composite, UnverifiedSpeakingCap);
+        }
 
         var metrics = new SpeakingMetrics
         {
@@ -247,7 +286,6 @@ public static class ScoringEngine
             WordCount = actualWords.Count,
             CoverageRatio = wordAccuracy / 100,
             MissingWords = missingWords,
-            NoTranscript = false
         };
 
         return new ItemResultDto
@@ -283,50 +321,90 @@ public static class ScoringEngine
     {
         var transcript = answer.Transcript ?? "";
         var actualWords = Words(transcript);
-        if (actualWords.Count == 0)
+        if (actualWords.Count == 0 || IsTooShortToCount(answer))
         {
             return EmptyResult(question, answer);
         }
 
         var coverage = KeywordCoverage(question.Keywords, transcript);
-        var relevance = OverlapRatio(question.SampleAnswer ?? "", transcript);
+        var hasKeywords = question.Keywords.Count > 0;
+        var hasSample = !string.IsNullOrWhiteSpace(question.SampleAnswer);
+        var relevance = hasSample ? OverlapRatio(question.SampleAnswer!, transcript) : 0;
+
+        // 内容分：能核对就用核对结果，两个参考源都有时按权重混合；
+        // 一个都没有（题库未配置 keywords / sampleAnswer）时内容无从判断，
+        // 这种情况不允许当作"内容满分"，走下面的 unverified 封顶分支。
+        double contentRatio;
+        bool contentVerifiable;
+        if (hasKeywords && hasSample)
+        {
+            contentRatio = coverage.Ratio * KeywordContentBlendWeight + relevance * SampleContentBlendWeight;
+            contentVerifiable = true;
+        }
+        else if (hasKeywords)
+        {
+            contentRatio = coverage.Ratio;
+            contentVerifiable = true;
+        }
+        else if (hasSample)
+        {
+            contentRatio = relevance;
+            contentVerifiable = true;
+        }
+        else
+        {
+            contentRatio = 0;
+            contentVerifiable = false;
+        }
+
         var fluency = FluencyScore(answer, transcript, isTopic ? "topic" : question.Type);
         var confidence = ConfidenceScore(answer);
         var targetWords = isTopic ? TopicTargetWords : ShortTargetWords;
-        var completeness = Clamp(actualWords.Count / (double)targetWords * 100, 0, 100);
+        var wordRatio = Clamp(actualWords.Count / (double)targetWords * 100, 0, 100);
+        var wordMix = isTopic ? TopicCompletenessWordMix : ShortCompletenessWordMix;
+        var completeness = contentVerifiable
+            ? wordRatio * wordMix + coverage.Ratio * 100 * (1 - wordMix)
+            : wordRatio;
+        completeness = Clamp(completeness, 0, 100);
+
         var variety = LexicalVariety(transcript);
         var structure = isTopic
             ? Clamp(SentenceCount(transcript) * TopicStructureSentenceWeight + ConnectorCount(transcript) * TopicStructureConnectorWeight + TopicStructureBase, 20, 100)
             : Clamp(ShortStructureBase + ConnectorCount(transcript) * ShortStructureConnectorWeight + Math.Min(SentenceCount(transcript), 3) * ShortStructureSentenceWeight, 45, 100);
 
-        double accuracy;
-        double pronunciation;
-        double composite;
+        var delivery = isTopic
+            ? completeness * TopicDeliveryCompletenessWeight + fluency.Score * TopicDeliveryFluencyWeight + structure * TopicDeliveryStructureWeight
+            : completeness * ShortDeliveryCompletenessWeight + fluency.Score * ShortDeliveryFluencyWeight + structure * ShortDeliveryStructureWeight;
 
-        if (isTopic)
+        // 内容闸门：内容分越低，整体得分被压得越狠，但保留一个下限，
+        // 让"切题但说得很差"和"完全不沾边"之间仍有区分度。
+        var floor = isTopic ? TopicContentFloor : ShortContentFloor;
+        var gate = contentVerifiable ? floor + (1 - floor) * Clamp(contentRatio, 0, 1) : 1.0;
+
+        var repetition = RepetitionPenalty(transcript);
+        var composite = delivery * gate * repetition;
+        if (!contentVerifiable)
         {
-            accuracy = coverage.Ratio * TopicAccuracyCoverageWeight + relevance * TopicAccuracyRelevanceWeight + variety * TopicAccuracyVarietyWeight;
-            pronunciation = Clamp(TopicPronunciationBase + confidence * TopicPronunciationConfidenceWeight + coverage.Ratio * TopicPronunciationCoverageWeight, 0, 100);
-            composite = coverage.Ratio * TopicCoverageWeight + completeness * TopicCompletenessWeight + fluency.Score * TopicFluencyWeight + structure * TopicStructureWeight + accuracy * TopicAccuracyWeight;
+            composite = Math.Min(composite, UnverifiedSpeakingCap);
         }
-        else
-        {
-            accuracy = coverage.Ratio * ShortAccuracyCoverageWeight + relevance * ShortAccuracyRelevanceWeight;
-            pronunciation = Clamp(ShortPronunciationBase + confidence * ShortPronunciationConfidenceWeight + coverage.Ratio * ShortPronunciationCoverageWeight, 0, 100);
-            composite = coverage.Ratio * ShortCoverageWeight + relevance * ShortRelevanceWeight + completeness * ShortCompletenessWeight + fluency.Score * ShortFluencyWeight + structure * ShortStructureWeight;
-        }
+
+        var accuracy = contentVerifiable
+            ? Clamp((contentRatio * 100) * AccuracyContentWeight + variety * 100 * AccuracyVarietyWeight, 0, 100)
+            : Clamp(variety * 100, 0, 100);
+        var pronunciation = isTopic
+            ? Clamp(TopicPronunciationBase + confidence * TopicPronunciationConfidenceWeight + coverage.Ratio * TopicPronunciationCoverageWeight, 0, 100)
+            : Clamp(ShortPronunciationBase + confidence * ShortPronunciationConfidenceWeight + coverage.Ratio * ShortPronunciationCoverageWeight, 0, 100);
 
         var metrics = new SpeakingMetrics
         {
-            CoverageRatio = coverage.Ratio,
+            CoverageRatio = contentVerifiable ? contentRatio : 0,
             Wpm = fluency.Wpm,
             WordCount = actualWords.Count,
             StructureScore = structure,
             MissingKeywords = coverage.Missing,
-            NoTranscript = false
         };
 
-        var result = new ItemResultDto
+        return new ItemResultDto
         {
             QuestionId = question.Id,
             Question = isTopic && !string.IsNullOrWhiteSpace(question.Topic)
@@ -346,7 +424,7 @@ public static class ScoringEngine
             ImageUrl = question.ImageUrl,
             WordCount = actualWords.Count,
             Wpm = fluency.Wpm,
-            Coverage = coverage.Ratio,
+            Coverage = contentVerifiable ? contentRatio : 0,
             Dimensions = new DimensionScores
             {
                 Accuracy = (int)Math.Round(accuracy),
@@ -355,24 +433,21 @@ public static class ScoringEngine
                 Pronunciation = (int)Math.Round(pronunciation)
             }
         };
-
-        return result;
     }
 
     private static ItemResultDto EmptyResult(Question question, AnswerInput answer)
     {
-        var durationSec = Math.Max(0, answer.DurationMs / 1000.0);
-        var isTooShort = durationSec < TooShortThresholdSeconds;
-        var active = ActiveRatio(answer);
-        var fluency = isTooShort
-            ? 0
-            : Clamp(Math.Round((active ?? EmptyFluencyDefaultActive) * EmptyFluencyActiveWeight), 0, 72);
-        var completeness = isTooShort
-            ? 0
-            : Clamp(Math.Round(durationSec / Math.Max(EmptyCompletenessMinDuration, question.AnswerSeconds * EmptyCompletenessAnswerRatio) * EmptyCompletenessWeight), 0, 60);
-        var feedback = isTooShort
+        // 过短判定按录音时长走，而不是看有没有转写：1 秒的录音即便被识别出
+        // 一个单词（"hello"），也构不成有效作答，旧实现会照常算出 0.5/3。
+        var feedback = IsTooShortToCount(answer)
             ? "作答时间过短，没有形成有效录音。请重新作答，并在提示音后开始说话。"
             : "没有获取到可用的语音转写。录音已保存，但本题无法进行内容评分。建议检查麦克风和英语语音识别引擎后重试。";
+
+        // 没有转写就没有内容，分数必须是 0。
+        // 旧实现按"录音时长 + 语音活跃度"给分（0.5×流利 + 0.5×完整），
+        // 实测空着不答、只按住麦克风 40 秒的朗读题能拿 50%，
+        // 而逐字朗读跟读题只有 30%——完全不答反而比答了高分，必须去掉。
+        const double emptyScore = 0;
 
         return new ItemResultDto
         {
@@ -384,7 +459,7 @@ public static class ScoringEngine
                 _ => question.QuestionText
             },
             Type = question.Type,
-            Score = Round1((fluency * 0.5 + completeness * 0.5) / 100 * question.Points),
+            Score = Round1(emptyScore),
             MaxScore = question.Points,
             Transcript = "",
             Feedback = new List<string> { feedback },
@@ -400,9 +475,11 @@ public static class ScoringEngine
             Coverage = 0,
             Dimensions = new DimensionScores
             {
+                // 没有转写时各项能力都无法评估，维度分一律 0，
+                // 不再用"录音时长/活跃度"伪造流利度与完整度。
                 Accuracy = 0,
-                Fluency = (int)fluency,
-                Completeness = (int)completeness,
+                Fluency = 0,
+                Completeness = 0,
                 Pronunciation = 0
             }
         };
@@ -415,11 +492,8 @@ public static class ScoringEngine
         var wpm = metrics.Wpm;
         var wordCount = metrics.WordCount;
 
-        if (metrics.NoTranscript)
-        {
-            messages.Add("没有获取到语音转写，本题评分主要参考录音时长与语音活跃度。建议检查麦克风权限后重试。");
-        }
-
+        // 无转写的情况由 EmptyResult 直接给出文案，到这里一定是有转写的，
+        // 所以不再保留 "NoTranscript" 分支（旧实现里它恒为 false，是死代码）。
         if (QuestionTypes.IsReadAloud(question.Type))
         {
             if (metrics.WordAccuracy >= 90)
@@ -497,11 +571,51 @@ public static class ScoringEngine
         return messages;
     }
 
+    // 录音时长低于阈值时，无论识别出了什么，都按"没有有效作答"处理。
+    private static bool IsTooShortToCount(AnswerInput answer)
+    {
+        var durationSec = Math.Max(0, answer.DurationMs / 1000.0);
+        return durationSec < TooShortThresholdSeconds;
+    }
+
+    // 复读惩罚：把同一两句话重复多遍凑时长不算有效作答。
+    // 旧实现里"把 I am happy. 重复 20 遍"能拿满分，因为词数、句子数、
+    // 去重后的词量各自都达标。这里按不重复句子占比打折，最低压到 RepetitionFloor。
+    private static double RepetitionPenalty(string transcript)
+    {
+        var sentences = SentenceRegex.Split((transcript ?? "").Trim())
+            .Select(value => Normalize(value))
+            .Where(value => value.Length > 0)
+            .ToList();
+        if (sentences.Count < 3)
+        {
+            return 1.0;
+        }
+
+        var uniqueRatio = new HashSet<string>(sentences).Count / (double)sentences.Count;
+        return Clamp(RepetitionFloor + (1 - RepetitionFloor) * uniqueRatio, RepetitionFloor, 1.0);
+    }
+
+    private static string FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+        }
+
+        return "";
+    }
+
     private static KeywordResult KeywordCoverage(IReadOnlyList<string> keywords, string transcript)
     {
+        // 题库没有配置关键词时不能返回"覆盖 100%"——那等于给所有题白送满分。
+        // 返回 HasReference = false，由调用方决定降级口径。
         if (keywords.Count == 0)
         {
-            return new KeywordResult { Ratio = 1 };
+            return new KeywordResult { Ratio = 0, HasReference = false };
         }
 
         var haystack = $" {Normalize(transcript)} ";
@@ -528,7 +642,8 @@ public static class ScoringEngine
         {
             Ratio = hits.Count / (double)keywords.Count,
             Hits = hits,
-            Missing = missing
+            Missing = missing,
+            HasReference = true
         };
     }
 
@@ -571,9 +686,18 @@ public static class ScoringEngine
             return 100 - distance / tolerance * SpeedInBandWeight;
         }
 
-        return wpm < target - tolerance
-            ? Clamp(SpeedBelowBase - (target - tolerance - wpm) * SpeedBelowWeight, 32, 92)
-            : Clamp(SpeedAboveBase - (wpm - target - tolerance) * SpeedAboveWeight, 38, 92);
+        // 带外保持连续：从带边的 edgeScore(92) 线性衰减到各自的 floor。
+        const double edgeScore = 100 - SpeedInBandWeight;
+        if (wpm < target - tolerance)
+        {
+            var span = Math.Max(1, target - tolerance);
+            var slope = (edgeScore - SpeedBelowFloor) / span;
+            return Clamp(edgeScore - (target - tolerance - wpm) * slope, SpeedBelowFloor, edgeScore);
+        }
+
+        var aboveSpan = Math.Max(1, target + tolerance);
+        var aboveSlope = (edgeScore - SpeedAboveFloor) / aboveSpan;
+        return Clamp(edgeScore - (wpm - target - tolerance) * aboveSlope, SpeedAboveFloor, edgeScore);
     }
 
     private static double? ActiveRatio(AnswerInput answer)
@@ -687,7 +811,6 @@ public static class ScoringEngine
         public double StructureScore { get; set; }
         public List<string> MissingKeywords { get; set; } = new();
         public List<string> MissingWords { get; set; } = new();
-        public bool NoTranscript { get; set; }
         public int WordAccuracy { get; set; }
         public int Completeness { get; set; }
     }
@@ -695,6 +818,7 @@ public static class ScoringEngine
     private sealed class KeywordResult
     {
         public double Ratio { get; set; }
+        public bool HasReference { get; set; }
         public List<string> Hits { get; set; } = new();
         public List<string> Missing { get; set; } = new();
     }

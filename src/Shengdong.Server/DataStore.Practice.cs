@@ -6,6 +6,15 @@ namespace Shengdong.Server;
 
 public sealed partial class DataStore
 {
+    /// <summary>
+    /// 学习轨迹里专项练习记录的 id 偏移量。
+    /// submissions 与 practice_records 各有独立的自增主键，合并排序后 id 会重复
+    /// （例如"作业提交 #1"与"专项练习 #1"），客户端按 id 去重或生成 key 时会互相覆盖。
+    /// 把专项练习的展示 id 统一抬到 1,000,000 以上，两侧就再也不会撞号；
+    /// 这个值只影响接口返回值，不写回数据库（数据库仍保留各自的主键）。
+    /// </summary>
+    private const int PracticeHistoryIdOffset = 1_000_000;
+
     public PracticeCatalogDto GetPracticeCatalog()
     {
         using var connection = Open();
@@ -74,9 +83,15 @@ public sealed partial class DataStore
 
         return new PracticeSessionDto
         {
+            // 按题型专项练习是把题库里散落在各套卷中的同类题临时拼成一组，
+            // 题库里每种题型都横跨全部 7 套卷（例如 read 一共 7 题，每套卷各 1 题），
+            // 因此根本不存在"一套卷的包刚好装下这个题型"，paperId 只能是空。
+            // 空 paperId 不能再让客户端拿去下载试卷包（会请求 /api/papers//package 得到 404），
+            // 所以这里同时给出明确的信号：RequiresPackage = false + 直接下发 Questions。
             PaperId = isTypePractice ? "" : questions[0].PaperId,
             Type = isTypePractice ? type!.Trim() : null,
             Title = title,
+            RequiresPackage = !isTypePractice,
             Questions = questions.Select(ToStudentQuestion).ToList()
         };
     }
@@ -301,15 +316,20 @@ public sealed partial class DataStore
 
     private List<SubmissionResultDto> LoadStudentHistory(int studentId, int limit)
     {
+        // submissions 和 practice_records 各自 AUTOINCREMENT，两张表的 id 从 1 开始各数一套，
+        // 合并成一份学习轨迹后必然撞号（作业提交 1、专项练习 1 都是 1）。
+        // 所以把专项练习的 id 抬到一个不可能和作业 id 撞的高位区间，保证合并结果里 id 唯一。
+        // 这里只改"学习轨迹里展示用的 id"，不改 database 主键；
+        // 且客户端历史列表按数组下标取记录（app.js:617-621 / 1553-1555），不做 id 跳转，抬升是安全的。
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, detail_json FROM (
-                SELECT id, submitted_at, detail_json FROM submissions WHERE student_id = $studentId
+            SELECT id, detail_json, is_practice FROM (
+                SELECT id, submitted_at, detail_json, 0 AS is_practice FROM submissions WHERE student_id = $studentId
                 UNION ALL
-                SELECT id, submitted_at, detail_json FROM practice_records WHERE student_id = $studentId
+                SELECT id, submitted_at, detail_json, 1 AS is_practice FROM practice_records WHERE student_id = $studentId
             )
-            ORDER BY submitted_at DESC
+            ORDER BY submitted_at DESC, is_practice
             LIMIT $limit
             """;
         command.Parameters.AddWithValue("$studentId", studentId);
@@ -322,7 +342,8 @@ public sealed partial class DataStore
             var result = JsonSerializer.Deserialize<SubmissionResultDto>(reader.GetString(1), JsonOptions);
             if (result != null)
             {
-                result.Id = reader.GetInt32(0);
+                var id = reader.GetInt32(0);
+                result.Id = reader.GetInt32(2) == 1 ? id + PracticeHistoryIdOffset : id;
                 results.Add(result);
             }
         }
@@ -366,7 +387,11 @@ public sealed partial class DataStore
 
     private static bool IsMistake(ItemResultDto item)
     {
-        if (item.Type == QuestionTypes.Choice)
+        // 选择题按对错判定。这里必须用 IsChoice 家族判定，不能直接和 "choice" 字面量比：
+        // 题库里实际的客观题题型是 reaction / picture / dialogue / passage，
+        // 它们的 Type 都不是 "choice"，用字面量比会把客观题错判成口语题，
+        // 于是客观题只按分数比例判错、口语题又拿不到 Correct 字段，错题本会大面积漏收。
+        if (QuestionTypes.IsChoice(item.Type))
         {
             return item.Correct == false;
         }

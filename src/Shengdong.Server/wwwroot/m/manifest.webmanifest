@@ -3,12 +3,39 @@
   "short_name": "声动",
   "description": "初中英语听说练习：作业、专项练习、错题本与学习报告。",
   "lang": "zh-CN",
+  "id": "/m/index.html",
   "start_url": "/m/index.html",
   "scope": "/m/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f5f7fc",
   "theme_color": "#4a61ee",
+  "shortcuts": [
+    {
+      "name": "学生端 · 我的作业",
+      "short_name": "学生端",
+      "url": "/m/index.html?role=student&tab=homework",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "教师端 · 班级管理",
+      "short_name": "教师端",
+      "url": "/m/index.html?role=teacher&tab=classes",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",

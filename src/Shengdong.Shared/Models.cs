@@ -271,7 +271,7 @@ public sealed class ItemResultDto
     public string TypeLabel => QuestionTypes.Label(Type);
 
     [JsonIgnore]
-    public bool HasDimensions => Dimensions != null && Type != "choice";
+    public bool HasDimensions => Dimensions != null && !QuestionTypes.IsChoice(Type);
 
     [JsonIgnore]
     public List<string> OptionLines
@@ -396,6 +396,12 @@ public sealed class PracticeSessionDto
     public List<string> QuestionIds { get; set; } = new();
     public long PackageSize { get; set; }
     public string PackageSha256 { get; set; } = "";
+
+    /// <summary>
+    /// 是否需要按 PaperId 下载试卷包。按题型专项练习是把题库里同类题目临时拼成一组，
+    /// 没有对应的试卷实体，因此为 false，客户端应跳过下载、直接使用 Questions 作答。
+    /// </summary>
+    public bool RequiresPackage { get; set; } = true;
 }
 
 public sealed class SubmitPracticeRequest
@@ -448,7 +454,7 @@ public sealed class MistakeItemDto
     {
         get
         {
-            if (Type == "choice")
+            if (QuestionTypes.IsChoice(Type))
             {
                 if (SelectedIndex is int selected && selected >= 0 && selected < 26)
                 {
@@ -468,7 +474,7 @@ public sealed class MistakeItemDto
     {
         get
         {
-            if (Type == "choice")
+            if (QuestionTypes.IsChoice(Type))
             {
                 if (CorrectIndex is int correct && correct >= 0 && correct < 26)
                 {

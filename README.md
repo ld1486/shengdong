@@ -2,8 +2,8 @@
 
 一套可以在**校园局域网内私有部署**的英语听说训练系统：教师在电脑或手机上建班、布置作业，学生在电脑或手机上完成听力、朗读与口语作答，服务端自动评分并生成学情分析。全程不依赖公网，也不上传学生录音。
 
-- **5 个可分发端**：Windows 服务端 / 教师端 / 学生端、安卓学生端 / 教师端，另有 iOS 主屏幕版
-- **11 种听说题型**、6 套内置试卷、50 道题，开箱即用
+- **7 个可分发端**：Windows 服务端 / 教师端 / 学生端、安卓学生端 / 教师端、macOS 学生端 / 教师端，另有 iOS 主屏幕版
+- **11 种听说题型**、7 套内置试卷、175 道题，开箱即用
 - **服务端统一评分**：关键词覆盖、文本相似度、流利度、完整度、发音多维度打分
 - **学情闭环**：作业进度、逐题得分率、选择题正确率、成绩分布、学习报告与趋势
 - 技术栈：.NET 10 + WPF + MaterialDesignInXaml + ASP.NET Core Minimal API + SQLite + 原生 WebView 外壳
@@ -18,6 +18,7 @@
 - [题库与题型](#题库与题型)
 - [快速开始](#快速开始)
 - [手机端安装](#手机端安装)
+- [macOS 安装](#macos-安装)
 - [配置](#配置)
 - [数据与备份](#数据与备份)
 - [安全说明](#安全说明)
@@ -38,32 +39,36 @@
 | 管理员 | Windows 10/11 x64 | `声动-服务端-1.0.0.exe` | 控制台 + `http://<IP>:5180` |
 | 教师 | Windows 10/11 x64 | `声动-教师端-1.0.0.exe` | 桌面客户端 |
 | 教师 | Android 7.0+ | `声动-教师端-1.0.0.apk` | `cn.shengdong.teacher` |
+| 教师 | macOS 13.3+ | `声动-macOS教师端-1.0.0.zip` | `cn.shengdong.mac.teacher` |
 | 学生 | Windows 10/11 x64 | `声动-学生端-1.0.0.exe` | 桌面客户端 |
 | 学生 | Android 7.0+ | `声动-学生端-1.0.0.apk` | `cn.shengdong.app` |
 | 学生 | iPhone / iPad | `声动-iOS学生端-1.0.0.zip` | Web Clip 描述文件 |
+| 学生 | macOS 13.3+ | `声动-macOS学生端-1.0.0.zip` | `cn.shengdong.mac.student` |
 | 全量 | Windows | `声动-完整安装包-1.0.0.exe` | 三端程序 + 两个 APK + iOS 包 |
 
-> 学生端与教师端图标一致、名称不同，可以装在同一部手机上互不覆盖。
+> 学生端与教师端图标一致、名称不同，可以装在同一部手机 / 同一台 Mac 上互不覆盖；macOS 两端 Bundle ID 不同，同样是两个独立 app。
 >
 > iOS 的 `.zip` 里是描述文件与 Xcode 工程，**不是 IPA**；原因见[手机端安装](#手机端安装)。
+>
+> macOS 的两个 `.zip` 里是**未签名**的 `.app`，需要在 Mac（或 GitHub Actions）上编译；首次打开会被 Gatekeeper 拦一次，见[macOS 安装](#macos-安装)。
 
 ---
 
 ## 功能
 
-### 教师端（Windows / 安卓）
+### 教师端（Windows / 安卓 / macOS）
 
 | 模块 | 能力 |
 | --- | --- |
 | 账号 | 手机号 + 密码登录；注册必须填写服务端配置的**教师邀请码** |
 | 工作台 | 班级数、学生数、作业数、提交数，最近作业与班级一览 |
 | 班级 | 创建班级、查看邀请码、学生名单、加入时间 |
-| 题库 | 6 套试卷 / 50 题 / 11 题型，按试卷、题型、关键词筛选，右侧实时预览题干、选项、听力材料、参考答案；支持导入 JSON 题库 |
+| 题库 | 7 套试卷 / 175 题 / 11 题型，按试卷、题型、关键词筛选，右侧实时预览题干、选项、听力材料、参考答案；支持导入 JSON 题库 |
 | 作业 | 按单题勾选组卷、设置截止时间；查看提交进度、逐题得分、完整答卷与参考答案 |
 | 学情 | 每道题平均得分率、选择题正确率、班级成绩分布（0-59 / 60-69 / … / 90-100）与讲评建议 |
 | 手机端 | 班级管理、学生名单、**整卷布置作业**、按题目查看学情 |
 
-### 学生端（Windows / 安卓 / iOS）
+### 学生端（Windows / 安卓 / iOS / macOS）
 
 | 模块 | 能力 |
 | --- | --- |
@@ -81,7 +86,7 @@
 - 班级、作业、提交、专项练习、题库、成绩全部落库
 - **评分只在服务端进行**；学生端在提交前拿不到答案、关键词或范文
 - PBKDF2-SHA256 密码哈希、32 字节随机会话令牌、Bearer 鉴权
-- 登录节流：同一手机号 10 分钟内失败 5 次锁定 5 分钟（返回 `429`）
+- 登录节流：同一手机号 10 分钟内失败 5 次锁定 5 分钟；同一来源 IP 10 分钟内失败 30 次锁定 5 分钟（返回 `429`）
 - 响应 Brotli / Gzip 压缩，可选直接绑定 PFX 证书启用 HTTPS
 - 默认监听 `0.0.0.0:5180`，控制台自动打印本机与局域网地址
 
@@ -135,16 +140,29 @@
 
 ## 题库与题型
 
-内置 **6 套试卷 / 50 道题**：
+内置 **7 套试卷 / 175 道题**，每套都是完整的 7 个部分、25 道题、30 分：
 
 | 试卷 | 题数 | 分值 | 题型数 |
 | --- | --- | --- | --- |
-| MOCK 01 · 2026 中考英语听说全真模拟（一） | 11 | 30 | 5 |
-| MOCK 02 · 2026 中考英语听说全真模拟（二） | 11 | 30 | 5 |
-| MOCK 03 · 2026 中考英语听说全真模拟（三） | 11 | 30 | 5 |
-| MOCK 04 · 中考英语听说新题型综合卷 | 11 | 30 | 7 |
-| SYNC 7A U3 · 七年级上册 Unit 3 My Family | 3 | 10 | 3 |
-| SYNC 8A U5 · 八年级上册 Unit 5 School Life | 3 | 10 | 3 |
+| CC 01 · 长春中考考前冲刺 1 | 25 | 30 | 7 |
+| MOCK 01 · 2026 中考英语听说全真模拟（一） | 25 | 30 | 7 |
+| MOCK 02 · 2026 中考英语听说全真模拟（二） | 25 | 30 | 7 |
+| MOCK 03 · 2026 中考英语听说全真模拟（三） | 25 | 30 | 7 |
+| MOCK 04 · 中考英语听说新题型综合卷 | 25 | 30 | 7 |
+| SYNC 7A U3 · 七年级上册 Unit 3 My Family | 25 | 30 | 7 |
+| SYNC 8A U5 · 八年级上册 Unit 5 School Life | 25 | 30 | 7 |
+
+每套试卷的 7 个部分（与中考听说机考一致）：
+
+| 部分 | 题型 | 题数 | 分值 |
+| --- | --- | --- | --- |
+| 一 | 情景反应（reaction） | 5 | 5 |
+| 二 | 听句子选择图片（picture） | 5 | 5 |
+| 三 | 对话理解（dialogue） | 5 | 5 |
+| 四 | 短文理解（passage） | 5 | 5 |
+| 五 | 模仿朗读（imitate） | 3 | 3 |
+| 六 | 篇章朗读（read） | 1 | 3 |
+| 七 | 看图说话（describe） | 1 | 4 |
 
 11 种题型：
 
@@ -270,6 +288,7 @@ adb shell am start -n cn.shengdong.teacher/cn.shengdong.app.MainActivity -e serv
 - 描述文件由服务端按当前访问地址实时生成，图标 512px 内嵌，**换 IP 不用重新出文件**。
 - 提示「未签名」属正常，不修改系统设置，随时可删除。
 - 微信内置浏览器会拦截描述文件，需点右上角「在浏览器打开」。
+- **系统要求 iOS 16.4 及以上**：练习要靠 `DecompressionStream` 解压试卷包，iOS 16.4 才引入这个 API，更低的版本打不开。
 - 离线分发包 `dist/声动-iOS学生端-1.0.0.zip` 内含可编辑地址的 `.mobileconfig`、安装说明和完整 Xcode 工程。
 
 ### 原生 IPA（需要 macOS）
@@ -285,6 +304,60 @@ open Shengdong.xcodeproj     # 配好 Team 后 Archive
 ```
 
 或推送到 GitHub，用 `.github/workflows/ios-ipa.yml` 产出**未签名 IPA**，再用 Sideloadly / 爱思助手自签安装。细节见 `ios/README.md`。
+
+---
+
+## macOS 安装
+
+macOS 端分**学生端**与**教师端**两个独立 app，和 iOS 共用同一份 Swift 外壳源码（`ios/Shared/` + `ios/MacApp/`），
+角色由各自 `Info.plist` 的 `SDRole` 决定：学生端固定加载 `/m/?role=student`，教师端固定加载 `/m/?role=teacher`。
+两个 Bundle ID 不同（`cn.shengdong.mac.student` / `cn.shengdong.mac.teacher`），可以同时装在同一台 Mac 上。
+
+> **系统要求：macOS 13.3（Ventura）及以上。**
+> 和 iOS 16.4 同源：WKWebView 要 Safari 16.4+ 才有 `DecompressionStream`，macOS 侧这个版本随 13.3 提供。
+
+构建（需要一台 Mac，或走 GitHub Actions）：
+
+```bash
+# 一条命令：编译两个 app 并打成两个未签名 zip
+cd ios
+./build-mac.sh
+# ios/dist/ShengdongMacStudent-1.0.0-unsigned.zip
+# ios/dist/ShengdongMacTeacher-1.0.0-unsigned.zip
+```
+
+> 两个 `.sh` 在仓库里已记为 100755，且 `.gitattributes` 对 `*.sh` 强制 LF，
+> Mac 上 clone 后可直接 `./build-mac.sh`；只有 Windows 上 clone 时才需要用 `bash build-mac.sh`。
+
+没有 Mac 就用 `.github/workflows/macos-build.yml`（Actions 里叫 **Build macOS**）：
+Run workflow → 下载 Artifacts 里的 `shengdong-macos`。该 workflow 里还有个允许失败的 `smoke` job，
+会起服务端、打开学生端并截图留档（`macos-smoke`），失败不代表 app 坏了。
+
+再把 `.app` 打成带中文安装说明的分发包（`dist/声动-macOS学生端-1.0.0.zip` / `dist/声动-macOS教师端-1.0.0.zip`）：
+
+```powershell
+python .\scripts\build-macos-kit.py
+```
+
+装到 Mac 上：
+
+1. 解压 zip，把 `ShengdongMacStudent.app` / `ShengdongMacTeacher.app` 拖进「应用程序」。
+2. **首次打开会被 Gatekeeper 拦一次**（提示「Apple 无法检查…」），这是未签名应用的正常现象，不是文件损坏：
+   - 最简单：在 app 上**右键 → 打开**，弹窗里再点一次「打开」，只需做一次；
+   - 或命令行去掉隔离标记：
+
+     ```bash
+     xattr -dr com.apple.quarantine /Applications/ShengdongMacStudent.app
+     ```
+
+   - 或「系统设置 → 隐私与安全性 → 仍要打开」。
+3. 启动后填服务器地址（如 `http://192.168.1.10:5180`，不要填 `localhost`）。
+4. 做朗读题时按提示允许**麦克风**与**语音识别**；不允许也能纯文本作答。
+
+> 要给全班批量部署，请先用学校的 Apple Developer 证书签名并公证，否则每台机器都得手动放行一次。
+>
+> macOS 端是这一轮新增的，目前**只在构建层面验证过，还没有在真实 Mac 上验证运行效果**；如遇白屏请按
+> `ios/README.md` 的排查步骤带上崩溃日志反馈。细节见 `ios/README.md` 的「方案 D」。
 
 ---
 
@@ -342,18 +415,21 @@ dotnet run --project .\src\Shengdong.Server
 Copy-Item .\Server\data .\backup\data-20261130 -Recurse
 ```
 
-删除数据库后重启会重建空库并写入 50 道内置题；已有账号与作业会丢失，操作前务必备份。
+删除数据库后重启会重建空库并写入 175 道内置题；已有账号与作业会丢失，操作前务必备份。
 
 ---
 
 ## 安全说明
 
-- **教师注册**必须提供服务端配置的邀请码，客户端不预填、不内置默认值。
-- **登录节流**：同一手机号 10 分钟内失败 5 次 → 锁定 5 分钟，接口返回 `429`。
+- **教师注册**必须提供服务端配置的邀请码，客户端不预填、不内置默认值；邀请码在控制台日志里只显示首尾各 2 位（如 `SD*****WY`）。
+- **登录节流**：同一手机号 10 分钟内失败 5 次 → 锁定 5 分钟；同一来源 IP 10 分钟内失败 30 次 → 锁定 5 分钟，均返回 `429`。IP 阈值放得宽一些，是因为校园里整班学生往往共用一个出口 IP。
 - **密码**：PBKDF2-SHA256，随机 salt，迭代次数写在哈希串里，便于以后升级。
 - **会话**：32 字节随机令牌，存库并设过期时间；退出登录即删除。
 - **本机令牌**：Windows 客户端用 DPAPI（当前用户）加密，复制配置文件到其他电脑不可用。
 - **答案隔离**：学生端拿到的题目 DTO 不含 `AnswerIndex`、`Keywords`、`SampleAnswer`。
+- **试卷包**：试卷 ID 走白名单校验（只允许字母、数字、点、下划线、短横线），打包路径统一归一化后比对根目录，防止以试卷 ID 构造 `..` 写出到数据目录之外。
+- **响应头**：统一回 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: no-referrer`，以及只放行麦克风的 `Permissions-Policy`；内容安全策略限制脚本与连接只走同源。局域网 HTTP 部署，因此**不发 HSTS**。
+- **健康探针**：`/api/health` 只回 `status` 与服务器时间，不再暴露题库规模与用户数量。
 - **传输**：默认 HTTP，适合可信局域网；公网或跨网段部署请启用 HTTPS 或在前置反向代理终止 TLS。
 - **角色隔离**：学生 / 教师接口分别鉴权，越权访问返回 `403`。
 
@@ -435,7 +511,24 @@ python .\scripts\build-ios-kit.py
 # dist\声动-iOS学生端-1.0.0.zip
 ```
 
-内含 `声动-学生端.mobileconfig`、`安装说明.txt`、`ios-src/`（Xcode 工程 + GitHub Actions 工作流）。
+内含 `声动-学生端.mobileconfig`、`安装说明.txt`、`ios-src/`（完整 Xcode 工程 + GitHub Actions 工作流）。
+
+`ios-src/` 会带上整个 `ios/` 目录：iOS 的 `Shengdong/`、两端共用的 `Shared/`、macOS 的 `MacApp/`，
+以及 `build-ipa.sh` / `build-mac.sh` 与两个 workflow，拿到包的人在 Mac 上（或 GitHub Actions 里）可以直接出 IPA 和 macOS app。
+
+### 生成 macOS 分发包
+
+```powershell
+python .\scripts\build-macos-kit.py
+# dist\声动-macOS学生端-1.0.0.zip
+# dist\声动-macOS教师端-1.0.0.zip
+```
+
+**前提**：`ios/build/Build/Products/Release/` 里已经有编译好的 `ShengdongMacStudent.app` / `ShengdongMacTeacher.app`。
+Windows 上编不出来，需要先在 Mac 上跑 `ios/build-mac.sh`，或从 GitHub Actions 的 `shengdong-macos` 产物里解压出来。
+`.app` 不存在时脚本会打印中文提示并退出（非 0 返回码），不会产出空包。
+
+每个 zip 内含 `<App>.app` 与 `安装说明.txt`（Gatekeeper 放行步骤、服务器地址填法、麦克风授权、需要 macOS 13.3+）。
 
 ### 图标
 
@@ -443,7 +536,9 @@ python .\scripts\build-ios-kit.py
 python .\scripts\make-icons.py
 ```
 
-从 `assets/app-1024.png` 一次生成：Windows `.ico`（16/24/32/48/64/128/256）、登录页 256px 图、安卓 mdpi~xxxhdpi、PWA 192/256/512/1024、iOS AppIcon。所有端共用同一张源图，换图标只需替换 `assets/app-1024.png` 后重跑，并重新构建 APK 与安装包。
+从 `assets/app-1024.png` 一次生成：Windows `.ico`（16/24/32/48/64/128/256）、登录页 256px 图、安卓 mdpi~xxxhdpi、PWA 192/256/512/1024、iOS AppIcon、macOS AppIcon（`ios/MacApp/Assets.xcassets/AppIcon.appiconset/` 下 10 个尺寸，两个 target 共用）。
+所有端共用同一张源图，换图标只需替换 `assets/app-1024.png` 后重跑，并重新构建 APK 与安装包。
+macOS 那部分只在 `ios/MacApp/` 已存在时生成，目录还没建时会跳过并打印提示。
 
 ### 一次完整发布
 
@@ -453,6 +548,12 @@ python .\scripts\make-icons.py
 .\scripts\build-apk.ps1
 python .\scripts\build-ios-kit.py
 .\scripts\build-installer.ps1
+```
+
+macOS 两个 app 只能在 Mac 或 GitHub Actions 上编译，之后回到 Windows 再跑：
+
+```powershell
+python .\scripts\build-macos-kit.py
 ```
 
 ---
@@ -470,14 +571,20 @@ android/
   app/src/main/                   安卓 WebView 外壳（Java，无 Gradle）
   keystore/shengdong.jks          APK 签名证书（不入库）
 ios/
-  project.yml                     XcodeGen 工程描述
-  Shengdong/                      WKWebView + 语音桥
+  project.yml                     XcodeGen 工程描述（iOS + macOS 共 3 个 target）
+  Shengdong/                      iOS 外壳：WKWebView + 语音桥
+  Shared/                         iOS 与 macOS 共用的外壳逻辑与 JS 桥
+  MacApp/                         macOS 外壳（学生端 / 教师端，SDRole 区分）
+  build-ipa.sh                    在 macOS 上产出未签名 IPA
+  build-mac.sh                    在 macOS 上产出两个未签名 macOS zip
 .github/workflows/ios-ipa.yml     云端构建未签名 IPA
+.github/workflows/macos-build.yml 云端构建两个 macOS app（含可失败的 GUI 冒烟）
 scripts/
   publish.ps1                     发布 Windows 三端
   build-installer.ps1             生成四个安装包
   build-apk.ps1                   构建两个 APK
   build-ios-kit.py                生成 iOS 离线包
+  build-macos-kit.py              打包 macOS 学生端 / 教师端 zip
   make-icons.py                   生成全端图标
 src/
   Shengdong.Server/               ASP.NET Core 服务端
@@ -496,7 +603,7 @@ src/
     Ui/Theme.Dark.xaml            深色调色板
     Ui/ThemeService.cs            换肤与持久化
     Ui/WindowTheme.cs             系统标题栏深色适配
-dist/                             发布产物（安装包 / APK / iOS 包）
+dist/                             发布产物（安装包 / APK / iOS 包 / macOS 包）
 ```
 
 > 两个 WPF 客户端通过链接源码的方式，把 `Shengdong.Shared` 与 `Shengdong.Client` 编译进自身程序集，发布后每个客户端只有一个自定义 DLL。
@@ -564,6 +671,12 @@ dist/                             发布产物（安装包 / APK / iOS 包）
 **Q：iPhone 提示描述文件「未签名」**
 Web Clip 描述文件本来就不走 App Store 签名，属正常提示，安装后即可用，随时可删。
 
+**Q：Mac 提示「Apple 无法检查 App 是否包含恶意软件」**
+macOS 两个 app 是未签名分发包。在 app 上**右键 → 打开**，弹窗里再点「打开」即可，只需一次；也可执行 `xattr -dr com.apple.quarantine /Applications/ShengdongMacStudent.app`。要批量部署请先自行签名并公证。
+
+**Q：Mac 上打开是白屏**
+先确认系统为 macOS 13.3+；再检查登录页填的是**局域网 IP**（不要 `localhost`）；服务端是否已放行 5180。仍不行请附上 `~/Library/Logs/DiagnosticReports` 里以 `Shengdong` 开头的崩溃日志反馈。
+
 **Q：Windows 提示「应用程序控制策略已阻止此文件」**
 Windows 11 智能应用控制拦截了未签名程序。开发机可在「Windows 安全中心 → 应用和浏览器控制 → 智能应用控制」关闭后重启；正式分发建议使用代码签名证书。
 
@@ -588,7 +701,9 @@ Windows 11 智能应用控制拦截了未签名程序。开发机可在「Window
 - 安卓是 WebView 外壳，界面由服务端下发，**离线不可用**；首次使用需填写服务器地址。
 - iOS 默认用 Web Clip（无离线能力）；原生 IPA 需 macOS + Xcode 编译签名。
 - APK 使用本地自签名证书，部分手机管家会提示「未知来源应用」。
-- Windows 桌面端仅支持 Windows 10/11 x64，暂不支持 macOS / Linux。
+- macOS 端两个 app 是**未签名**分发包，首次打开会被 Gatekeeper 拦一次；且**尚未在真实 Mac 上验证运行效果**。
+- **Windows 桌面端（WPF）仅支持 Windows 10/11 x64，暂不支持 Linux。**
+  macOS 平台请用独立的 `声动-macOS学生端` / `声动-macOS教师端`（WKWebView 外壳），它不是 Windows 版的移植。
 - 服务端默认 HTTP，正式环境请配置 HTTPS 或反向代理。
 
 ---
@@ -607,6 +722,7 @@ Windows 11 智能应用控制拦截了未签名程序。开发机可在「Window
 | 令牌加密 / 草稿 | `Shengdong.Client/Security/DpapiProtector.cs`、`AnswerDraftStore.cs` |
 | 安卓外壳 | `android/app/src/main/java/cn/shengdong/app/`（`MainActivity`、`SetupActivity`、`Flavor`） |
 | iOS 外壳 | `ios/Shengdong/`（`MainViewController`、`SpeechBridge`） |
+| macOS 外壳 | `ios/Shared/`（`AppRole`、`JSBridge`、`ServerStore`）+ `ios/MacApp/`（两个 target 共用的窗口与 WKWebView） |
 | 手机网页 | `Shengdong.Server/wwwroot/m/`（`app.js` 内 `IS_TEACHER` 分支） |
 
 调试技巧：

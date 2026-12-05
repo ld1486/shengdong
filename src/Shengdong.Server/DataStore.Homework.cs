@@ -440,9 +440,14 @@ public sealed partial class DataStore
 
     private static DimensionScores AggregateDimensions(IReadOnlyList<ItemResultDto> items)
     {
-        var choiceItems = items.Where(item => item.Type == "choice" && item.Correct.HasValue).ToList();
+        // 客观题（听力/情景反应/看图选句/对话理解/短文理解）用 Correct 判定听力维度，
+        // 口语题（朗读/跟读/看图说话）用 Dimensions 判定其余四个维度。
+        // 不能用 "choice" 字面量来分族：题库里没有任何一道题的 type 等于 "choice"，
+        // 实际题型是 reaction / picture / dialogue / passage，用字面量比会让
+        // choiceItems 永远为空 —— 这就是 listening 恒为 0 的原因。
+        var choiceItems = items.Where(item => QuestionTypes.IsChoice(item.Type) && item.Correct.HasValue).ToList();
         var speakingItems = items
-            .Where(item => item.Type != "choice" && item.Dimensions != null)
+            .Where(item => !QuestionTypes.IsChoice(item.Type) && item.Dimensions != null)
             .ToList();
 
         return new DimensionScores

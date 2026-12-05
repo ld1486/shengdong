@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Shengdong.Shared;
 
 namespace Shengdong.Server;
@@ -24,9 +25,71 @@ public static class PaperPackages
         WriteIndented = true
     };
 
+    /// <summary>
+    /// 试卷 ID 的字符白名单。题库是教师通过 <c>POST /api/questions/import</c> 上传的，
+    /// ID 完全来自请求体，必须当成不可信输入；否则 <c>..\..\..\evil</c> 这类 ID
+    /// 拼进 <see cref="Path.Combine(string, string)"/> 后会把 zip 写到包目录之外。
+    /// </summary>
+    private static readonly Regex PackageIdPattern = new("^[A-Za-z0-9._-]{1,64}$", RegexOptions.Compiled);
+
+    /// <summary>试卷 ID 不合法时给教师看的统一提示，接口层与打包层共用同一句话。</summary>
+    public const string InvalidPaperIdMessage = "试卷 ID 只能包含字母、数字、点、下划线和短横线。";
+
     public static IReadOnlyList<PaperPackageEntry> All { get; private set; } = Array.Empty<PaperPackageEntry>();
 
     public static string? Directory { get; private set; }
+
+    /// <summary>判断试卷 ID 能否安全地当作文件名使用。</summary>
+    public static bool IsSafePaperId(string? paperId)
+    {
+        if (string.IsNullOrWhiteSpace(paperId))
+        {
+            return false;
+        }
+
+        if (!PackageIdPattern.IsMatch(paperId))
+        {
+            return false;
+        }
+
+        // "." 与 ".." 本身能过字符白名单，但语义上是当前目录/上级目录，单独拒掉。
+        if (paperId.Trim('.').Length == 0)
+        {
+            return false;
+        }
+
+        // 再挡一次连续点，防止个别文件系统归一化 "a..b" 时把它当上级目录。
+        return !paperId.Contains("..", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 把试卷 ID 解析成包文件的绝对路径。两道关：先按字符白名单校验 ID，
+    /// 再把路径归一化后做一次目录边界检查（兼顾大小写、符号链接、8.3 短名等平台差异）。
+    /// ID 不合法时抛 <see cref="ArgumentException"/>，由调用方决定返回 400 还是跳过该卷。
+    /// </summary>
+    public static string ResolvePackagePath(string directory, string paperId)
+    {
+        if (!IsSafePaperId(paperId))
+        {
+            throw new ArgumentException(InvalidPaperIdMessage, nameof(paperId));
+        }
+
+        var root = Path.GetFullPath(directory);
+        var full = Path.GetFullPath(Path.Combine(root, paperId + ".zip"));
+
+        // Windows 路径大小写不敏感，用 OrdinalIgnoreCase 比较；
+        // 末尾必须带目录分隔符，否则 C:\a\packages-evil 会被误判成在 C:\a\packages 之下。
+        var rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar)
+            ? root
+            : root + Path.DirectorySeparatorChar;
+
+        if (!full.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(InvalidPaperIdMessage, nameof(paperId));
+        }
+
+        return full;
+    }
 
     /// <summary>
     /// 生成全部试卷包。<paramref name="rebuild"/> 为 false 时，题库未变、zip 已存在就直接复用，
@@ -40,7 +103,18 @@ public static class PaperPackages
 
         foreach (var paper in papers)
         {
-            var zipPath = Path.Combine(directory, paper.Id + ".zip");
+            // 内置题库的 ID 是可信的，但打包路径统一走 ResolvePackagePath，
+            // 避免以后有人从数据库或导入接口间接把不可信 ID 喂进来。
+            string zipPath;
+            try
+            {
+                zipPath = ResolvePackagePath(directory, paper.Id);
+            }
+            catch (ArgumentException)
+            {
+                Console.Error.WriteLine($"跳过非法试卷 ID：{paper.Id}");
+                continue;
+            }
 
             if (!rebuild && File.Exists(zipPath))
             {
@@ -141,7 +215,10 @@ public static class PaperPackages
         }
     }
 
-    /// <summary>教师导入新卷后补生成试卷包，不影响已有包。</summary>
+    /// <summary>
+    /// 教师导入新卷后补生成试卷包，不影响已有包。
+    /// 非法试卷 ID 会被跳过（接口层已经先返回 400，这里是兜底）。
+    /// </summary>
     public static void Upsert(string directory, IReadOnlyList<PaperSeed> papers)
     {
         Directory = directory;
@@ -150,9 +227,19 @@ public static class PaperPackages
 
         foreach (var paper in papers)
         {
+            string zipPath;
+            try
+            {
+                zipPath = ResolvePackagePath(directory, paper.Id);
+            }
+            catch (ArgumentException)
+            {
+                Console.Error.WriteLine($"跳过非法试卷 ID：{paper.Id}");
+                continue;
+            }
+
             var dto = ToPackage(paper);
             var json = JsonSerializer.Serialize(dto, JsonOptions);
-            var zipPath = Path.Combine(directory, paper.Id + ".zip");
 
             using (var stream = File.Create(zipPath))
             using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
