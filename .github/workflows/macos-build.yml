@@ -167,7 +167,9 @@ jobs:
           #   1) open 失败时只会打印一句错误，未签名 app 在 CI 上很容易被拒；
           #   2) 直接跑能把 NSLog / stderr 全收进 app.out，出问题时才有话可说。
           BIN="$APP/Contents/MacOS/ShengdongMacStudent"
-          "$BIN" -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 &
+          # SHENGDONG_NONINTERACTIVE：CI 没有图形会话，弹模态框会卡死主线程
+          # （进程活着但网页永不加载，日志上是「零请求」，极难定位）。
+          SHENGDONG_NONINTERACTIVE=1 "$BIN" -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 &
           APP_PID=$!
           echo "app pid $APP_PID"
           sleep 15
@@ -182,8 +184,11 @@ jobs:
           screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
           ls -la macos.png 2>/dev/null || true
 
-          echo "--- app.out ---"
+          echo "--- app.out（app 自己打的日志）---"
           cat app.out || true
+          # NSLog 在 macOS 上走 stderr，上面已经能收到；这里再把关键行抛成 annotation，
+          # 因为公开仓库匿名读不到原始日志，annotation 是唯一能看到的通道。
+          grep -E "\[shengdong\]" app.out 2>/dev/null | head -n 8 | sed 's/^/::notice::app: /' || true
 
           echo "--- 服务端收到的请求 ---"
           cd "$GITHUB_WORKSPACE"

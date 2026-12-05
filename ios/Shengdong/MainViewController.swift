@@ -193,7 +193,10 @@ final class MainViewController: UIViewController {
 
     private func load(_ base: String) {
         // 调试：启动参数 -sd_tab 可直接落到某个页签，方便无 UI 操作时截图验证。
-        let tab = UserDefaults.standard.string(forKey: "sd_tab") ?? ""
+        // 自己解析命令行，不依赖 NSArgumentDomain——它在 open --args 等写法下读不到。
+        let tab = ServerStore.argumentValue(for: "sd_tab")
+            ?? UserDefaults.standard.string(forKey: "sd_tab")
+            ?? ""
         var query: [String] = []
         if !tab.isEmpty { query.append("tab=\(tab)") }
         // 角色必须走 URL 参数：app.js 里 URL 的优先级高于原生桥，
@@ -357,7 +360,9 @@ extension MainViewController: WKNavigationDelegate {
     /// 调试/自动化：启动参数 -sd_script 传 base64 编码的 JS，页面每次加载完都执行。
     /// 脚本自己负责轮询和退出；不能只跑一次——`/m/` 会 302 一跳，第一次 didFinish 可能还在中间页。
     private func runDebugScriptIfNeeded(_ webView: WKWebView) {
-        guard let encoded = UserDefaults.standard.string(forKey: "sd_script"),
+        let encoded = ServerStore.argumentValue(for: "sd_script")
+            ?? UserDefaults.standard.string(forKey: "sd_script")
+        guard let encoded = encoded,
               let data = Data(base64Encoded: encoded),
               let script = String(data: data, encoding: .utf8) else { return }
         webView.evaluateJavaScript(script) { _, error in

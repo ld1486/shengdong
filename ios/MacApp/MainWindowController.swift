@@ -136,11 +136,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         }
 
         if let base = ServerStore.url {
+            NSLog("[shengdong] ServerStore.url = %@", base)
             load(base)
         } else {
+            NSLog("[shengdong] ServerStore.url = (nil)，参数：%@", CommandLine.arguments.joined(separator: " "))
             emptyView.isHidden = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-                self?.promptServer()
+            // 自动化（CI）里不应该弹模态框：runModal() 会阻塞主线程，
+            // app 进程活着但永远不加载网页，日志上表现为「零请求」，极难定位。
+            let interactive = ProcessInfo.processInfo.environment["SHENGDONG_NONINTERACTIVE"] == nil
+            if interactive {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+                    self?.promptServer()
+                }
+            } else {
+                NSLog("[shengdong] 非交互模式：跳过服务器地址对话框")
             }
         }
     }
@@ -221,14 +230,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
     private func load(_ base: String) {
         // 调试：启动参数 -sd_tab 直达某个页签，方便 CI 里无操作截图。
-        let tab = UserDefaults.standard.string(forKey: "sd_tab") ?? ""
+        // 和 server_url 一样自己解析命令行，不依赖 UserDefaults 的 NSArgumentDomain。
+        let tab = ServerStore.argumentValue(for: "sd_tab")
+            ?? UserDefaults.standard.string(forKey: "sd_tab")
+            ?? ""
         var query: [String] = []
         if !tab.isEmpty { query.append("tab=\(tab)") }
         // 角色走 URL 参数而不靠桥：app.js 里 URL 优先级最高，
         // 这样教师端和学生端即使共用同一个数据目录也不会互相串角色。
         if AppRole.isTeacher { query.append("role=teacher") }
         let suffix = query.isEmpty ? "/m/" : "/m/?" + query.joined(separator: "&")
-        guard let url = URL(string: base + suffix) else { return }
+        guard let url = URL(string: base + suffix) else {
+            NSLog("[shengdong] URL 拼接失败：%@ + %@", base, suffix)
+            return
+        }
+        NSLog("[shengdong] 加载 %@", url.absoluteString)
         lastLoadedBase = base
         errorView.isHidden = true
         emptyView.isHidden = true
@@ -383,13 +399,16 @@ extension MainWindowController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         progress.isHidden = true
+        NSLog("[shengdong] 页面加载完成：%@", webView.url?.absoluteString ?? "(nil)")
         runDebugScriptIfNeeded(webView)
     }
 
     /// 调试/自动化：启动参数 -sd_script 传 base64 编码的 JS，页面每次加载完都执行。
     /// 脚本自己负责轮询和退出；不能只跑一次——`/m/` 会 302 一跳，第一次 didFinish 可能还在中间页。
     private func runDebugScriptIfNeeded(_ webView: WKWebView) {
-        guard let encoded = UserDefaults.standard.string(forKey: "sd_script"),
+        let encoded = ServerStore.argumentValue(for: "sd_script")
+            ?? UserDefaults.standard.string(forKey: "sd_script")
+        guard let encoded = encoded,
               let data = Data(base64Encoded: encoded),
               let script = String(data: data, encoding: .utf8) else { return }
         webView.evaluateJavaScript(script) { _, error in
