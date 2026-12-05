@@ -153,56 +153,79 @@ jobs:
           tail -50 server.log || true
           exit 1
 
-      - name: Launch app, screenshot
+      - name: Launch app and prove it loaded the web UI
         if: always()
-        continue-on-error: true
         run: |
           cd ios
-          open -n ShengdongMacStudent.app --args \
-            -server_url http://127.0.0.1:5180 \
-            -sd_tab homework
-          # 给 WKWebView 留出加载首页、拉课件的时间。
-          sleep 12
-          screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
-          ls -la macos.png || true
+          APP="ShengdongMacStudent.app"
+          echo "--- 包结构 ---"
+          ls -la "$APP/Contents/MacOS/" || true
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist" || true
+          /usr/libexec/PlistBuddy -c 'Print :SDRole' "$APP/Contents/Info.plist" || true
 
-      - name: Prove the app really loaded the web UI
-        if: always()
-        run: |
+          # 直接执行可执行文件，而不是 open -n：
+          #   1) open 失败时只会打印一句错误，未签名 app 在 CI 上很容易被拒；
+          #   2) 直接跑能把 NSLog / stderr 全收进 app.out，出问题时才有话可说。
+          BIN="$APP/Contents/MacOS/ShengdongMacStudent"
+          "$BIN" -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 &
+          APP_PID=$!
+          echo "app pid $APP_PID"
+          sleep 15
+
+          if ps -p "$APP_PID" > /dev/null; then
+            echo "::notice::app 进程存活（pid $APP_PID）"
+          else
+            echo "::error::app 启动后已退出，见 app.out"
+            cat app.out || true
+          fi
+
+          screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
+          ls -la macos.png 2>/dev/null || true
+
+          echo "--- app.out ---"
+          cat app.out || true
+
+          echo "--- 服务端收到的请求 ---"
           cd "$GITHUB_WORKSPACE"
-          # app 起来后网页会来取 /m/、app.css、app.js，服务端日志里一定有痕迹。
-          # 光看「进程没崩」证明不了网页加载成功，这里用服务端收到的请求说话。
-          # 注意日志格式是：
-          #   Request starting HTTP/1.1 GET http://127.0.0.1:5180/m/ - - -
-          # 是完整 URL，不是 "GET /m/"。第一版按 "GET /m/" 匹配，结果全部漏掉。
-          echo "--- 服务端收到的请求（前 25 条）---"
-          grep -E "Request (starting|finished) HTTP/1.1 GET .*/(m|api)/" server.log | head -n 25 || echo "(没有匹配到请求行)"
-          echo "--- 关键资源 ---"
+          # 日志格式是完整 URL：Request starting HTTP/1.1 GET http://127.0.0.1:5180/m/
+          # 不是 "GET /m/"，按后者匹配会全部漏掉（第一版就栽在这儿）。
+          grep -E "Request starting HTTP/1.1 GET .*/(m|api)/" server.log | head -n 30 || echo "(没有任何页面请求)"
+
           MISSING=0
           for path in "/m/" "/m/app.css" "/m/app.js" "/m/manifest.webmanifest"; do
-            if grep -qE "Request starting HTTP/1.1 GET \S*${path}(\?| |\$)" server.log; then
+            if grep -qE "GET \S*${path}(\?| )" server.log; then
               echo "::notice::app 已请求 $path"
             else
               echo "::warning::app 没有请求 $path"
-              MISSING=$((MISSING+1))
+              MISSING=$((MISSING + 1))
             fi
           done
-          ROLE_REQ=$(grep -cE "Request starting HTTP/1.1 GET \S*/m/[^ ]*role=teacher" server.log || true)
-          echo "::notice::role=teacher 请求数 = ${ROLE_REQ}（学生端应为 0）"
-          TOTAL=$(grep -cE "Request (starting|finished) HTTP/1.1 GET .*/(m|api)/" server.log || true)
-          echo "::notice::app 期间共发出 ${TOTAL} 个页面/接口请求，缺失关键资源 ${MISSING} 个"
-          if [ "${TOTAL}" -lt 3 ]; then
-            echo "::error::app 启动后几乎没发请求，网页可能没加载出来"
-            echo "--- server.log 全量（最后 60 行）---"
-            tail -n 60 server.log || true
+
+          # grep -c 在没有匹配时会以 1 退出，配合 set -e 会让赋值变成空串，
+          # 后面 [ "" -lt 3 ] 就会报 integer expected —— 所以用 wc -l 并兜底。
+          TOTAL=$(grep -E "Request starting HTTP/1.1 GET .*/(m|api)/" server.log | wc -l | tr -d ' ')
+          TOTAL=${TOTAL:-0}
+          ROLE_REQ=$(grep -cE "GET \S*/m/[^ ]*role=teacher" server.log 2>/dev/null | tr -d ' ')
+          ROLE_REQ=${ROLE_REQ:-0}
+          echo "::notice::页面/接口请求 ${TOTAL} 个，缺失关键资源 ${MISSING} 个，role=teacher ${ROLE_REQ} 次（学生端应为 0）"
+
+          if [ "$TOTAL" -lt 3 ]; then
+            echo "::error::app 启动后只发了 ${TOTAL} 个请求，网页没有加载出来"
+            echo "--- server.log 最后 40 行 ---"
+            tail -n 40 server.log || true
+            exit 1
+          fi
+          if [ "$ROLE_REQ" -ne 0 ]; then
+            echo "::error::学生端带了 role=teacher，角色串了"
             exit 1
           fi
 
-      - name: Collect crash reports
+      - name: Collect crash reports and app output
         if: always()
         run: |
           mkdir -p crashlogs
           cp ~/Library/Logs/DiagnosticReports/*Shengdong* crashlogs/ 2>/dev/null || echo "没有崩溃日志（正常）"
+          cp ios/app.out crashlogs/ 2>/dev/null || true
           ls -la crashlogs || true
 
       - uses: actions/upload-artifact@v4
@@ -211,6 +234,7 @@ jobs:
           name: macos-smoke
           path: |
             ios/macos.png
+            ios/app.out
             server.log
             crashlogs/
           if-no-files-found: warn
