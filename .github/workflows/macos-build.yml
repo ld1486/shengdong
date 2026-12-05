@@ -131,12 +131,16 @@ jobs:
       - name: Build and start server
         run: |
           dotnet build src/Shengdong.Server -c Release
-          # 打开请求日志：默认配置把 Microsoft.AspNetCore 压到 Warning，
-          # 那样就看不到 app 到底有没有来取页面。只在这个冒烟里放开。
-          export Logging__LogLevel__Microsoft.AspNetCore=Information
           # 后台跑服务端，日志落到文件，方便失败时排查。
+          # 请求日志必须用命令行配置覆盖，不能用 export：
+          # 上一版写的是 export Logging__LogLevel__Microsoft.AspNetCore=Information，
+          # 结果整份 server.log 里一条 "Request starting" 都没有（连健康检查的
+          # /api/health 都没记），于是「app 零请求」这个结论本身就是假的。
+          # 改成 --Logging:LogLevel:Microsoft.AspNetCore=Information 走命令行配置，
+          # 已经本地验证过：起服务后 /api/health 会留下一条 Request starting。
           nohup dotnet run --project src/Shengdong.Server -c Release --no-build \
-            -- --urls http://127.0.0.1:5180 > server.log 2>&1 &
+            -- --urls http://127.0.0.1:5180 \
+               --Logging:LogLevel:Microsoft.AspNetCore=Information > server.log 2>&1 &
           echo "server pid $!"
 
       - name: Wait for /api/health
@@ -175,17 +179,31 @@ jobs:
           codesign --force --deep --sign - "$APP" || echo "ad-hoc 签名失败"
           codesign -dv "$APP" 2>&1 | head -5 || true
 
-          # SHENGDONG_NONINTERACTIVE：CI 没有图形会话，弹模态框会卡死主线程
-          # （进程活着但网页永不加载，日志上是「零请求」，极难定位）。
+          # 服务器地址写进偏好域，而不是只靠 -server_url：
+          # 经 open 启动的 app，参数走的是 LaunchServices，能不能进 argv 取决于
+          # 调用方式（上一轮就是这么丢了地址，表现成 URL 为 nil、零请求）。
+          # defaults write 落在 ~/Library/Preferences/<bundleid>.plist，
+          # UserDefaults 无论怎么启动都读得到，是最稳的一条路。
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")
+          defaults write "$BUNDLE_ID" server_url "http://127.0.0.1:5180"
+          defaults write "$BUNDLE_ID" sd_tab homework
+          echo "写入偏好域 $BUNDLE_ID："
+          defaults read "$BUNDLE_ID" || true
+
           # 用 open -na 而不是直接跑可执行文件：只有经 LaunchServices 注册的 app
           # 才能拉起 WebKit 的 XPC 子进程；直接 exec 二进制时 WebContent 起不来。
-          SHENGDONG_NONINTERACTIVE=1 open -na "$PWD/$APP" --args \
-            -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 || true
+          # --stdout/--stderr 让 NSLog 仍然能落到文件里（open 默认会把子进程输出丢掉）。
+          # SHENGDONG_NONINTERACTIVE：CI 没有交互条件，弹模态框会把主线程卡死。
+          # SHENGDONG_PROBE：让 app 先用 URLSession 探一次 /api/health，
+          # 这样能区分「网络不通」和「WebKit 起不来渲染进程」两种情况。
+          SHENGDONG_NONINTERACTIVE=1 SHENGDONG_PROBE=1 open -na "$PWD/$APP" \
+            --stdout "$PWD/app.out" --stderr "$PWD/app.out" \
+            --args -server_url http://127.0.0.1:5180 -sd_tab homework || true
           sleep 3
           APP_PID=$(pgrep -f "ShengdongMacStudent" | head -n 1)
           APP_PID=${APP_PID:-0}
           echo "app pid $APP_PID"
-          sleep 15
+          sleep 20
 
           if [ "$APP_PID" != "0" ] && ps -p "$APP_PID" > /dev/null; then
             echo "::notice::app 进程存活（pid $APP_PID）"
@@ -205,12 +223,13 @@ jobs:
           screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
           ls -la macos.png 2>/dev/null || true
 
-          echo "--- app 的 NSLog（经 open 启动后只能从统一日志取）---"
-          log show --last 2m --style compact \
-            --predicate 'process == "ShengdongMacStudent"' 2>/dev/null \
-            | grep -E "\[shengdong\]" | head -n 10 \
-            | sed 's/^/::notice::app: /' || echo "(统一日志里没有 shengdong 记录)"
-          cat app.out 2>/dev/null | head -n 20 || true
+          echo "--- app 自己的日志 ---"
+          # open --stdout/--stderr 会把子进程输出重定向进来，比 log show 可靠：
+          # log show 需要按进程名匹配，而经 LaunchServices 启动的进程名不一定一致。
+          grep -E "\[shengdong\]|probe|error|Error" app.out 2>/dev/null | head -n 20 \
+            | sed 's/^/::notice::app: /' || echo "(app.out 里没有 shengdong 记录)"
+          echo "--- app.out 全文（前 40 行）---"
+          head -n 40 app.out 2>/dev/null || true
 
           echo "--- 服务端收到的请求 ---"
           cd "$GITHUB_WORKSPACE"
@@ -235,6 +254,15 @@ jobs:
           ROLE_REQ=$(grep -cE "GET \S*/m/[^ ]*role=teacher" server.log 2>/dev/null | tr -d ' ')
           ROLE_REQ=${ROLE_REQ:-0}
           echo "::notice::页面/接口请求 ${TOTAL} 个，缺失关键资源 ${MISSING} 个，role=teacher ${ROLE_REQ} 次（学生端应为 0）"
+
+          # 先自证日志本身是开的：前面 curl 过 /api/health，它必须留下记录。
+          # 否则「0 个请求」只是没开日志的假象，据此报错会把人带偏
+          # （上一轮就是这么冤枉了 app 好几轮）。
+          if ! grep -q "Request starting" server.log; then
+            echo "::error::server.log 里一条 Request starting 都没有，请求日志没打开，判定结果不可信"
+            tail -n 30 server.log || true
+            exit 1
+          fi
 
           if [ "$TOTAL" -lt 3 ]; then
             echo "::error::app 启动后只发了 ${TOTAL} 个请求，网页没有加载出来"

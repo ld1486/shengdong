@@ -137,6 +137,12 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
 
         if let base = ServerStore.url {
             NSLog("[shengdong] ServerStore.url = %@", base)
+            // CI 诊断：先用 URLSession 探一次同样的地址。
+            // 如果这里通、WKWebView 却发不出请求，问题就落在 WebKit 的 XPC / ATS 上，
+            // 而不是网络或服务端本身 —— 这两种情况排查方向完全不同。
+            if ProcessInfo.processInfo.environment["SHENGDONG_PROBE"] == "1" {
+                probeNetwork(base)
+            }
             load(base)
         } else {
             NSLog("[shengdong] ServerStore.url = (nil)，参数：%@", CommandLine.arguments.joined(separator: " "))
@@ -250,7 +256,24 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         emptyView.isHidden = true
         progress.isHidden = false
         progress.doubleValue = 0
-        webView.load(URLRequest(url: url))
+        let navigation = webView.load(URLRequest(url: url))
+        // load 返回 nil 说明 WebKit 根本没接手这次导航（比如视图还没挂到窗口上）。
+        NSLog("[shengdong] webView.load 返回 %@", navigation == nil ? "nil" : "非 nil")
+    }
+
+    /// 诊断用：用 URLSession 探一次服务端。
+    /// 排除「网络不通 / 服务端没起来」这类与 WebKit 无关的原因。
+    private func probeNetwork(_ base: String) {
+        guard let url = URL(string: base + "/api/health") else { return }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 5
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            // 用字符串插值而不是 NSLog 的格式串：code 是 Swift 的 Int（64 位），
+            // 配 %d 属于格式不匹配，日志里可能打出半截数字。
+            NSLog("%@", "[shengdong] probe /api/health -> code=\(code) error=\(error?.localizedDescription ?? "(nil)") body=\(body)")
+        }.resume()
     }
 
     @objc private func retryTapped() {
@@ -395,6 +418,7 @@ extension MainWindowController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         errorView.isHidden = true
         progress.isHidden = false
+        NSLog("[shengdong] didStartProvisionalNavigation：%@", webView.url?.absoluteString ?? "(nil)")
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
