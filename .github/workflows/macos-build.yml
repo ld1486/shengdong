@@ -172,23 +172,29 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           # app 起来后网页会来取 /m/、app.css、app.js，服务端日志里一定有痕迹。
           # 光看「进程没崩」证明不了网页加载成功，这里用服务端收到的请求说话。
-          echo "--- 服务端收到的请求 ---"
-          grep -E "HTTP GET /(m|api)/" server.log | tail -n 25 || echo "(没有匹配到请求行)"
+          # 注意日志格式是：
+          #   Request starting HTTP/1.1 GET http://127.0.0.1:5180/m/ - - -
+          # 是完整 URL，不是 "GET /m/"。第一版按 "GET /m/" 匹配，结果全部漏掉。
+          echo "--- 服务端收到的请求（前 25 条）---"
+          grep -E "Request (starting|finished) HTTP/1.1 GET .*/(m|api)/" server.log | head -n 25 || echo "(没有匹配到请求行)"
           echo "--- 关键资源 ---"
+          MISSING=0
           for path in "/m/" "/m/app.css" "/m/app.js" "/m/manifest.webmanifest"; do
-            if grep -q "GET $path " server.log; then
+            if grep -qE "Request starting HTTP/1.1 GET \S*${path}(\?| |\$)" server.log; then
               echo "::notice::app 已请求 $path"
             else
               echo "::warning::app 没有请求 $path"
+              MISSING=$((MISSING+1))
             fi
           done
-          ROLE_REQ=$(grep -c "GET /m/?.*role=teacher" server.log || true)
-          echo "::notice::role=teacher 请求数 = $ROLE_REQ（学生端应为 0）"
-          TOTAL=$(grep -cE "HTTP GET /(m|api)/" server.log || true)
-          echo "::notice::app 期间共发出 $TOTAL 个页面/接口请求"
-          if [ "$TOTAL" -lt 3 ]; then
+          ROLE_REQ=$(grep -cE "Request starting HTTP/1.1 GET \S*/m/[^ ]*role=teacher" server.log || true)
+          echo "::notice::role=teacher 请求数 = ${ROLE_REQ}（学生端应为 0）"
+          TOTAL=$(grep -cE "Request (starting|finished) HTTP/1.1 GET .*/(m|api)/" server.log || true)
+          echo "::notice::app 期间共发出 ${TOTAL} 个页面/接口请求，缺失关键资源 ${MISSING} 个"
+          if [ "${TOTAL}" -lt 3 ]; then
             echo "::error::app 启动后几乎没发请求，网页可能没加载出来"
-            tail -n 40 server.log || true
+            echo "--- server.log 全量（最后 60 行）---"
+            tail -n 60 server.log || true
             exit 1
           fi
 
