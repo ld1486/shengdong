@@ -177,26 +177,40 @@ jobs:
 
           # SHENGDONG_NONINTERACTIVE：CI 没有图形会话，弹模态框会卡死主线程
           # （进程活着但网页永不加载，日志上是「零请求」，极难定位）。
-          SHENGDONG_NONINTERACTIVE=1 "$BIN" -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 &
-          APP_PID=$!
+          # 用 open -na 而不是直接跑可执行文件：只有经 LaunchServices 注册的 app
+          # 才能拉起 WebKit 的 XPC 子进程；直接 exec 二进制时 WebContent 起不来。
+          SHENGDONG_NONINTERACTIVE=1 open -na "$PWD/$APP" --args \
+            -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 || true
+          sleep 3
+          APP_PID=$(pgrep -f "ShengdongMacStudent" | head -n 1)
+          APP_PID=${APP_PID:-0}
           echo "app pid $APP_PID"
           sleep 15
 
-          if ps -p "$APP_PID" > /dev/null; then
+          if [ "$APP_PID" != "0" ] && ps -p "$APP_PID" > /dev/null; then
             echo "::notice::app 进程存活（pid $APP_PID）"
           else
             echo "::error::app 启动后已退出，见 app.out"
             cat app.out || true
           fi
 
+          # WebKit 是否真的拉起了渲染进程：这是「网页为什么没加载」的分水岭。
+          if pgrep -fl "com.apple.WebKit.WebContent" > /dev/null; then
+            echo "::notice::WebKit WebContent 进程已启动"
+          else
+            echo "::warning::没有 WebKit WebContent 进程，WKWebView 没能初始化"
+          fi
+          pgrep -fl "ShengdongMacStudent|WebKit" | head -n 10 || true
+
           screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
           ls -la macos.png 2>/dev/null || true
 
-          echo "--- app.out（app 自己打的日志）---"
-          cat app.out || true
-          # NSLog 在 macOS 上走 stderr，上面已经能收到；这里再把关键行抛成 annotation，
-          # 因为公开仓库匿名读不到原始日志，annotation 是唯一能看到的通道。
-          grep -E "\[shengdong\]" app.out 2>/dev/null | head -n 8 | sed 's/^/::notice::app: /' || true
+          echo "--- app 的 NSLog（经 open 启动后只能从统一日志取）---"
+          log show --last 2m --style compact \
+            --predicate 'process == "ShengdongMacStudent"' 2>/dev/null \
+            | grep -E "\[shengdong\]" | head -n 10 \
+            | sed 's/^/::notice::app: /' || echo "(统一日志里没有 shengdong 记录)"
+          cat app.out 2>/dev/null | head -n 20 || true
 
           echo "--- 服务端收到的请求 ---"
           cd "$GITHUB_WORKSPACE"
