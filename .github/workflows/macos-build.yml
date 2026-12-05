@@ -102,11 +102,11 @@ jobs:
           path: ios/dist/*.zip
           if-no-files-found: error
 
-  # 可选冒烟：起服务端 → 打开学生端 → 截图。只为留证据，失败不算数。
+  # 冒烟：起服务端 → 打开学生端 → 用服务端日志证明网页真加载了 → 截图。
+  # 不加 continue-on-error：这一步失败就该看见红叉，否则「过了」没有意义。
   smoke:
     needs: build
     runs-on: macos-latest
-    continue-on-error: true
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -131,6 +131,9 @@ jobs:
       - name: Build and start server
         run: |
           dotnet build src/Shengdong.Server -c Release
+          # 打开请求日志：默认配置把 Microsoft.AspNetCore 压到 Warning，
+          # 那样就看不到 app 到底有没有来取页面。只在这个冒烟里放开。
+          export Logging__LogLevel__Microsoft.AspNetCore=Information
           # 后台跑服务端，日志落到文件，方便失败时排查。
           nohup dotnet run --project src/Shengdong.Server -c Release --no-build \
             -- --urls http://127.0.0.1:5180 > server.log 2>&1 &
@@ -163,6 +166,32 @@ jobs:
           screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
           ls -la macos.png || true
 
+      - name: Prove the app really loaded the web UI
+        if: always()
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          # app 起来后网页会来取 /m/、app.css、app.js，服务端日志里一定有痕迹。
+          # 光看「进程没崩」证明不了网页加载成功，这里用服务端收到的请求说话。
+          echo "--- 服务端收到的请求 ---"
+          grep -E "HTTP GET /(m|api)/" server.log | tail -n 25 || echo "(没有匹配到请求行)"
+          echo "--- 关键资源 ---"
+          for path in "/m/" "/m/app.css" "/m/app.js" "/m/manifest.webmanifest"; do
+            if grep -q "GET $path " server.log; then
+              echo "::notice::app 已请求 $path"
+            else
+              echo "::warning::app 没有请求 $path"
+            fi
+          done
+          ROLE_REQ=$(grep -c "GET /m/?.*role=teacher" server.log || true)
+          echo "::notice::role=teacher 请求数 = $ROLE_REQ（学生端应为 0）"
+          TOTAL=$(grep -cE "HTTP GET /(m|api)/" server.log || true)
+          echo "::notice::app 期间共发出 $TOTAL 个页面/接口请求"
+          if [ "$TOTAL" -lt 3 ]; then
+            echo "::error::app 启动后几乎没发请求，网页可能没加载出来"
+            tail -n 40 server.log || true
+            exit 1
+          fi
+
       - name: Collect crash reports
         if: always()
         run: |
@@ -176,5 +205,6 @@ jobs:
           name: macos-smoke
           path: |
             ios/macos.png
+            server.log
             crashlogs/
           if-no-files-found: warn
