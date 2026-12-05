@@ -88,6 +88,12 @@ jobs:
             echo "== $scheme =="
             lipo -info "$BIN" || echo "lipo 读不出来：$BIN"
             file "$BIN" || true
+            # 同时抛成 notice：没有仓库权限时拿不到原始构建日志，
+            # 但 annotation 是公开可读的，这是唯一能核实产物的通道。
+            ZIP="dist/$scheme-1.0.0-unsigned.zip"
+            SIZE=$(stat -f%z "$ZIP" 2>/dev/null || echo 0)
+            ARCHS=$(lipo -archs "$BIN" 2>/dev/null || echo unknown)
+            echo "::notice::$scheme  zip=$((SIZE/1024))KB  archs=$ARCHS  bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "build/Build/Products/Release/$scheme.app/Contents/Info.plist" 2>/dev/null || echo '?')  SDRole=$(/usr/libexec/PlistBuddy -c 'Print :SDRole' "build/Build/Products/Release/$scheme.app/Contents/Info.plist" 2>/dev/null || echo '?')"
           done
 
       - uses: actions/upload-artifact@v4
