@@ -70,9 +70,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate {
         progress.minValue = 0
         progress.maxValue = 1
         progress.doubleValue = 0
-        // 注意：NSProgressIndicator 没有 UIKit 那个 progressTintColor，
-        // 要染进度条颜色只能走 NSView 的 contentTintColor。
-        progress.contentTintColor = brand
+        // 注意：NSProgressIndicator 没有 UIKit 那个 progressTintColor，也没有
+        // contentTintColor（那是 NSButton / NSTextField 这类控件才有的）。
+        // .bar 样式的进度条颜色由系统按外观决定，代码里染不了，保持默认即可。
         progress.isHidden = true
         progress.translatesAutoresizingMaskIntoConstraints = false
 
