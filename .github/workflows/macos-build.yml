@@ -1,0 +1,158 @@
+name: Build macOS
+
+# 在 GitHub 的 macOS runner 上编译未签名的 macOS 学生端 / 教师端。
+# 运行后到 Actions 页面的 Artifacts 下载 shengdong-macos（内含两个 zip）。
+#
+# 说明：
+#   - 产物是**未签名**的 .app，导到别人的 Mac 上会被 Gatekeeper 拦一次，
+#     右键「打开」或 xattr -dr com.apple.quarantine 即可，详见 ios/README.md。
+#   - 这里的 smoke job 只是尽量跑一次 GUI 冒烟（截图留档），
+#     CI 里的窗口服务器不稳定，所以整个 job 设了 continue-on-error，失败不阻塞。
+
+on:
+  workflow_dispatch:
+  # ios 目录一改就自动出一版，省得每次手动点。
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/macos-build.yml"
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: cd ios && xcodegen generate
+
+      - name: Build unsigned macOS apps
+        run: |
+          cd ios
+          mkdir -p dist
+          # 两个 scheme 的构建参数完全一致，只有 scheme 名不同。
+          # 关闭签名，否则没有证书的 runner 会直接报 "No signing certificate"。
+          # 显式指定 ARCHS：runner 是 arm64 时默认只编 arm64，
+          # 学校机房里的旧 Intel Mac 就打不开了。两个架构一起编成 universal。
+          for scheme in ShengdongMacStudent ShengdongMacTeacher; do
+            echo "=== building $scheme ==="
+            xcodebuild \
+              -project Shengdong.xcodeproj \
+              -scheme "$scheme" \
+              -configuration Release \
+              -destination 'platform=macOS' \
+              -derivedDataPath build \
+              ONLY_ACTIVE_ARCH=NO \
+              ARCHS="arm64 x86_64" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+            APP="build/Build/Products/Release/$scheme.app"
+            if [[ ! -d "$APP" ]]; then
+              echo "没有找到编译产物：$APP"
+              exit 1
+            fi
+            # ditto 才会保住 .app 里的符号链接、扩展属性与资源分叉，
+            # 用 zip 命令打出来的包解压后 app 结构会坏。
+            ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/$scheme-1.0.0-unsigned.zip"
+          done
+
+      - name: Report size and architecture
+        run: |
+          cd ios
+          echo "--- 压缩包体积 ---"
+          du -sh dist/*.zip
+          echo "--- 可执行文件架构（应该是 arm64 + x86_64）---"
+          for scheme in ShengdongMacStudent ShengdongMacTeacher; do
+            BIN="build/Build/Products/Release/$scheme.app/Contents/MacOS/$scheme"
+            echo "== $scheme =="
+            lipo -info "$BIN" || echo "lipo 读不出来：$BIN"
+            file "$BIN" || true
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shengdong-macos
+          path: ios/dist/*.zip
+          if-no-files-found: error
+
+  # 可选冒烟：起服务端 → 打开学生端 → 截图。只为留证据，失败不算数。
+  smoke:
+    needs: build
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: shengdong-macos
+          path: ios/dist
+
+      - name: Unpack student app
+        run: |
+          cd ios
+          ditto -x -k dist/ShengdongMacStudent-1.0.0-unsigned.zip .
+          ls -la ShengdongMacStudent.app/Contents/MacOS/
+          # 从网页下载的包可能带隔离属性，去掉才能直接 open。
+          xattr -dr com.apple.quarantine ShengdongMacStudent.app || true
+
+      - name: Build and start server
+        run: |
+          dotnet build src/Shengdong.Server -c Release
+          # 后台跑服务端，日志落到文件，方便失败时排查。
+          nohup dotnet run --project src/Shengdong.Server -c Release --no-build \
+            -- --urls http://127.0.0.1:5180 > server.log 2>&1 &
+          echo "server pid $!"
+
+      - name: Wait for /api/health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5180/api/health; then
+              echo ""
+              echo "服务端已就绪（第 $i 次探测）"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "--- server.log 尾部 ---"
+          tail -50 server.log || true
+          exit 1
+
+      - name: Launch app, screenshot
+        if: always()
+        continue-on-error: true
+        run: |
+          cd ios
+          open -n ShengdongMacStudent.app --args \
+            -server_url http://127.0.0.1:5180 \
+            -sd_tab homework
+          # 给 WKWebView 留出加载首页、拉课件的时间。
+          sleep 12
+          screencapture -x macos.png || echo "screencapture 失败（没有图形会话时正常）"
+          ls -la macos.png || true
+
+      - name: Collect crash reports
+        if: always()
+        run: |
+          mkdir -p crashlogs
+          cp ~/Library/Logs/DiagnosticReports/*Shengdong* crashlogs/ 2>/dev/null || echo "没有崩溃日志（正常）"
+          ls -la crashlogs || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-smoke
+          path: |
+            ios/macos.png
+            crashlogs/
+          if-no-files-found: warn

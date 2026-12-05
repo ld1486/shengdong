@@ -9,6 +9,9 @@ final class MainViewController: UIViewController {
     private let errorDetail = UILabel()
     private var progressObservation: NSKeyValueObservation?
 
+    /// 记住上次加载的地址，WebKit 进程被系统回收时用它原地恢复。
+    private var lastLoadedBase: String?
+
     private let brand = UIColor(red: 0.294, green: 0.275, blue: 0.871, alpha: 1)
 
     // MARK: - 视图
@@ -174,14 +177,15 @@ final class MainViewController: UIViewController {
     }
 
     private func bindSpeech() {
+        // 学生说的话里可能有引号、反斜杠、换行，交给 JSBridge 做转义，别手拼字符串。
         speech.onResult = { [weak self] text in
-            self?.eval("window.__sdSpeechResult&&window.__sdSpeechResult(\(Self.jsString(text)))")
+            self?.eval(JSBridge.callback("__sdSpeechResult", text))
         }
         speech.onError = { [weak self] message in
-            self?.eval("window.__sdSpeechError&&window.__sdSpeechError(\(Self.jsString(message)))")
+            self?.eval(JSBridge.callback("__sdSpeechError", message))
         }
         speech.onState = { [weak self] message in
-            self?.eval("window.__sdSpeechState&&window.__sdSpeechState(\(Self.jsString(message)))")
+            self?.eval(JSBridge.callback("__sdSpeechState", message))
         }
     }
 
@@ -190,8 +194,14 @@ final class MainViewController: UIViewController {
     private func load(_ base: String) {
         // 调试：启动参数 -sd_tab 可直接落到某个页签，方便无 UI 操作时截图验证。
         let tab = UserDefaults.standard.string(forKey: "sd_tab") ?? ""
-        let suffix = tab.isEmpty ? "/m/" : "/m/?tab=\(tab)"
+        var query: [String] = []
+        if !tab.isEmpty { query.append("tab=\(tab)") }
+        // 角色必须走 URL 参数：app.js 里 URL 的优先级高于原生桥，
+        // 这样同一个网页在两端的身份不会串（也压住了 localStorage 里的旧值）。
+        if AppRole.isTeacher { query.append("role=teacher") }
+        let suffix = query.isEmpty ? "/m/" : "/m/?" + query.joined(separator: "&")
         guard let url = URL(string: base + suffix) else { return }
+        lastLoadedBase = base
         errorView.isHidden = true
         emptyView.isHidden = true
         progress.isHidden = false
@@ -300,14 +310,6 @@ final class MainViewController: UIViewController {
     private func eval(_ script: String) {
         webView.evaluateJavaScript(script, completionHandler: nil)
     }
-
-    private static func jsString(_ value: String) -> String {
-        guard let data = try? JSONSerialization.data(withJSONObject: [value]),
-              let json = String(data: data, encoding: .utf8) else {
-            return "\"\""
-        }
-        return String(json.dropFirst().dropLast())
-    }
 }
 
 // MARK: - 网页桥
@@ -386,6 +388,17 @@ extension MainViewController: WKNavigationDelegate {
         }
         decisionHandler(.allow)
     }
+
+    /// 系统内存紧张时 WebKit 会直接把网页进程杀掉，界面会变成一片空白。
+    /// 这里原地重新加载一次，学生只会看到进度条闪一下，不用重进 App。
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        NSLog("WebKit process terminated, reloading")
+        if let base = lastLoadedBase {
+            load(base)
+        } else {
+            webView.reload()
+        }
+    }
 }
 
 // MARK: - 网页弹窗
@@ -412,6 +425,26 @@ extension MainViewController: WKUIDelegate {
         let alert = UIAlertController(title: "声动", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(false) })
         alert.addAction(UIAlertAction(title: "确定", style: .default) { _ in completionHandler(true) })
+        present(alert, animated: true)
+    }
+
+    /// 网页目前不用 window.prompt，但缺了这个回调时 WKWebView 会静默吞掉并立刻回调空串，
+    /// 将来网页加了输入框会表现为「点了没反应」，所以提前补上。
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        let alert = UIAlertController(title: "声动", message: prompt, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.text = defaultText
+        }
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(nil) })
+        alert.addAction(UIAlertAction(title: "确定", style: .default) { [weak alert] _ in
+            completionHandler(alert?.textFields?.first?.text ?? "")
+        })
         present(alert, animated: true)
     }
 }

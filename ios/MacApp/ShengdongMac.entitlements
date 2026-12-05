@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 打开沙盒：不加沙盒的 app 在别人的 Mac 上如果没签名，被 Gatekeeper 拦得更狠，
+	     而且系统会反复弹「想要访问麦克风」之类的敏感权限提示。 -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+
+	<!-- 连局域网里的服务端（http://192.168.x.x:5180）。没有这一项，沙盒会直接掐断出站连接，
+	     表现为网页一直停在「连不上服务器」。 -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+
+	<!-- 学生朗读要靠麦克风。缺了它 AVAudioEngine 拿到的输入格式是 0 声道，
+	     录音起点不出来，界面会报「语音识别启动失败」。 -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>

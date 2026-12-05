@@ -4,7 +4,8 @@
   assets/app-256.png、assets/app.ico（Windows 三端 exe 图标，多尺寸）
   安卓 mipmap-mdpi~xxxhdpi（学生端 / 教师端共用同一图标）
   wwwroot/m/icons/icon-192/256/512/1024.png（PWA 与网页）
-  ios/.../AppIcon-1024.png（Xcode 工程与 Web Clip）
+  ios/Shengdong/.../AppIcon-1024.png（iOS Xcode 工程与 Web Clip）
+  ios/MacApp/.../icon_*.png（macOS 学生端 / 教师端共用的 10 个尺寸）
 
 用法：python scripts/make-icons.py
 """
@@ -19,6 +20,21 @@ ANDROID_RES = ROOT / "android" / "app" / "src" / "main" / "res"
 WEB_ICONS = ROOT / "src" / "Shengdong.Server" / "wwwroot" / "m" / "icons"
 DENSITIES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
+MAC_ICONSET = ROOT / "ios" / "MacApp" / "Assets.xcassets" / "AppIcon.appiconset"
+# macOS 的 AppIcon.appiconset 按「点 × 倍数」列 10 个文件，文件名必须和
+# ios/MacApp/Assets.xcassets/AppIcon.appiconset/Contents.json 里完全一致。
+MAC_ICON_SIZES = (
+    ("icon_16x16.png", 16),
+    ("icon_16x16@2x.png", 32),
+    ("icon_32x32.png", 32),
+    ("icon_32x32@2x.png", 64),
+    ("icon_128x128.png", 128),
+    ("icon_128x128@2x.png", 256),
+    ("icon_256x256.png", 256),
+    ("icon_256x256@2x.png", 512),
+    ("icon_512x512.png", 512),
+    ("icon_512x512@2x.png", 1024),
+)
 
 
 def read_png(path):
@@ -205,6 +221,19 @@ def main():
         rgba1024 = resize(pixels, width, height, channels, 1024, 1024)
         write_png(ios_icon, 1024, 1024, rgba1024)
         print(f"  ios     1024px -> {ios_icon.relative_to(ROOT)}")
+
+    # 6) macOS 学生端 / 教师端 AppIcon（两端的图标一致，只是显示名与 SDRole 不同）
+    #    只在 Lead 建好 ios/MacApp 之后才生成，避免提前造出半套工程目录。
+    if (ROOT / "ios" / "MacApp").is_dir():
+        cache = {}
+        for name, size in MAC_ICON_SIZES:
+            if size not in cache:
+                cache[size] = resize(pixels, width, height, channels, size, size)
+            target = MAC_ICONSET / name
+            write_png(target, size, size, cache[size])
+            print(f"  macos  {size:4d}px -> {target.relative_to(ROOT)}")
+    else:
+        print("  跳过 macOS 图标：ios/MacApp 还没建（先有 MacApp 工程再重跑本脚本）")
 
 
 if __name__ == "__main__":

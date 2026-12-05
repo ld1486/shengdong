@@ -1,0 +1,13 @@
+# 换行符策略
+#
+# 这个仓库主要在 Windows 上开发（core.autocrlf=true），但 ios/ 下的
+# 两个构建脚本是给 macOS / Linux 的 bash 跑的。如果脚本以 CRLF 存进
+# 仓库，在 Mac 上会报 "bad interpreter: /usr/bin/env: no such file or
+# directory"（\r 被当成解释器名的一部分），非常难查。所以这里只对
+# shell 脚本强制 LF，其余文件不碰——不写 `* text=auto`，避免一次性把
+# 全仓库文件重新规范化、产生一个巨大的无意义 diff。
+
+*.sh text eol=lf
+
+# 这个文件自己也固定成 LF，免得每次 git 操作都提示「LF will be replaced by CRLF」。
+.gitattributes text eol=lf

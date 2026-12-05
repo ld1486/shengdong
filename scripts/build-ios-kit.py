@@ -1,9 +1,10 @@
-"""生成 iOS 学生端独立分发包（Windows 上不需要 Xcode）。
+"""生成 iOS / macOS 学生端独立分发包（Windows 上不需要 Xcode）。
 
 内容：
   声动-学生端.mobileconfig   Web Clip 描述文件（可编辑服务器地址后离线分发）
   安装说明.txt               安装步骤与「为什么本机没有 .ipa」的说明
-  ios-src/                   Xcode 工程源码，Mac / GitHub Actions 可编译真正 IPA
+  ios-src/                   Xcode 工程源码，Mac / GitHub Actions 可编译真正的
+                             IPA 与三个 target 的 macOS app
 
 用法： python scripts/build-ios-kit.py [-o dist]
 """
@@ -16,7 +17,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ICON = ROOT / "src" / "Shengdong.Server" / "wwwroot" / "m" / "icons" / "icon-512.png"
 IOS_DIR = ROOT / "ios"
-WORKFLOW = ROOT / ".github" / "workflows" / "ios-ipa.yml"
+WORKFLOWS = ROOT / ".github" / "workflows"
+# 两个 workflow 都随源码包发出去：拿到包的人即使在别的机器上，也能直接出 IPA / macOS app。
+WORKFLOW_FILES = (
+    ("ios-ipa.yml", "ios-ipa.yml"),
+    ("macos-build.yml", "macos-build.yml"),
+)
 
 PROFILE = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -103,8 +109,17 @@ README = """声动 · iOS 学生端 1.0.0
     3. 用学校自己的 Apple Developer 证书签名后再分发
   详见 ios-src/README.md。
 
+【macOS 用户看这里】
+  macOS 用户请改用 声动-macOS学生端 压缩包（dist/声动-macOS学生端-1.0.0.zip），
+  不要用本包里的描述文件——描述文件只在 iOS 上生效。
+  macOS 包由 scripts/build-macos-kit.py 打包，app 本体必须在 Mac 上构建，
+  或在 GitHub Actions 跑 “Build macOS”；系统要求 macOS 13.3 及以上。
+  未签名的 app 首次打开会被 Gatekeeper 拦一次，右键“打开”或
+  xattr -dr com.apple.quarantine <app 路径> 放行即可。
+
 【版本与兼容】
-  iOS 13 及以上，Safari 安装描述文件；需要 Web Speech / 麦克风权限时按系统提示允许。
+  iOS 16.4 及以上（Safari 与原生 App 同一套 /m/ 页面，都要求 DecompressionStream）。
+  需用 Safari；需要语音识别 / 麦克风时按系统提示允许。
   iPhone 也可以不装描述文件：Safari 打开 http://服务器IP:5180/m/ → 分享 → 添加到主屏幕。
 """
 
@@ -125,11 +140,27 @@ def main():
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.writestr("声动-学生端.mobileconfig", profile)
         z.writestr("安装说明.txt", README)
+        # ios/ 整棵树都进包：Shengdong/（iOS）、Shared/（两端共用）、MacApp/（macOS）
+        # 与两个 .sh 构建脚本都会自动带上，不用逐个列。
         for path in sorted(IOS_DIR.rglob("*")):
-            if path.is_file():
-                z.write(path, "ios-src/" + path.relative_to(IOS_DIR).as_posix())
-        if WORKFLOW.exists():
-            z.write(WORKFLOW, "ios-src/workflows/ios-ipa.yml")
+            if path.is_dir() or not path.is_file():
+                continue
+            rel = path.relative_to(IOS_DIR)
+            # 本机构建残留不进源码包：xcodegen 生成的工程、编译产物、安装包。
+            if rel.parts[0] in ("build", "dist", "Payload") or rel.name == ".DS_Store":
+                continue
+            if rel.name in ("Info.plist", "Info-Student.plist", "Info-Teacher.plist"):
+                # 由 project.yml 的 info: 段在 xcodegen generate 时生成，不该入库。
+                continue
+            if str(rel).startswith("Shengdong.xcodeproj"):
+                continue
+            z.write(path, "ios-src/" + rel.as_posix())
+        for source, name in WORKFLOW_FILES:
+            path = WORKFLOWS / source
+            if path.exists():
+                z.write(path, f"ios-src/workflows/{name}")
+            else:
+                print(f"提醒：缺少 {path.relative_to(ROOT)}，本包不含它")
 
     with zipfile.ZipFile(target) as z:
         names = z.namelist()

@@ -6,8 +6,21 @@ enum ServerStore {
     private static let key = "server_url"
 
     static var url: String? {
-        get { UserDefaults.standard.string(forKey: key) }
-        set { UserDefaults.standard.set(newValue, forKey: key) }
+        get {
+            // 启动参数 -server_url 会落到 NSArgumentDomain 里，调试与 CI 用它免去手填。
+            let value = UserDefaults.standard.string(forKey: key)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let value = value, !value.isEmpty else { return nil }
+            return value
+        }
+        set {
+            let cleaned = newValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let cleaned = cleaned, !cleaned.isEmpty {
+                UserDefaults.standard.set(cleaned, forKey: key)
+            } else {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
     }
 
     static func normalize(_ raw: String) -> String? {
@@ -17,6 +30,10 @@ enum ServerStore {
         let lower = value.lowercased()
         if !lower.hasPrefix("http://") && !lower.hasPrefix("https://") {
             value = "http://" + value
+        }
+        // 老师经常直接抄 "192.168.1.10:5180/"，尾巴上的斜杠会让拼接出现双斜杠。
+        while value.hasSuffix("/") {
+            value.removeLast()
         }
 
         guard let components = URLComponents(string: value),

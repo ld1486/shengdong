@@ -5,22 +5,27 @@ options:
     # 整套练习要用 DecompressionStream 解压试卷包，它从 iOS 16.4 才有。
     # 定低了这个版本，学生点「开始整套」会直接报错。
     iOS: "16.4"
+    # macOS 端同理依赖 Safari 16 级别的 WKWebView，13.3 是第一个能稳定跑
+    # 这套网页（含 DecompressionStream、:has、env(safe-area-inset-*)=0）的版本。
+    macOS: "13.3"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "5.0"
 targets:
+  # ---------------------------------------------------------------- iOS 学生端
   Shengdong:
     type: application
     platform: iOS
     sources:
       - path: Shengdong
+      - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cn.shengdong.app
         PRODUCT_NAME: Shengdong
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -42,9 +47,111 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        UIRequiresFullScreen: true
+        # iPad 上允许横屏：分屏/台前调度时强制竖屏会被系统拒绝运行。
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         NSMicrophoneUsageDescription: 声动需要使用麦克风录下你的英语朗读，用于语音识别。
         NSSpeechRecognitionUsageDescription: 声动需要把你的英语朗读转成文字，方便评分和修改。
+        # iOS 14 起，访问 192.168.x.x 这类局域网地址会弹「查找本地网络设备」权限。
+        # 不写这条描述，系统会用一段笼统的默认文案，而且首次连接容易直接失败。
+        NSLocalNetworkUsageDescription: 声动需要在你所在的局域网里找到老师电脑上运行的学习服务器。
+        # 这里刻意不声明 NSBonjourServices：外壳是直接连老师手填的 IP，不做 Bonjour 发现，
+        # 声明了反而会让人以为在扫局域网服务。
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        ITSAppUsesNonExemptEncryption: false
+
+  # ------------------------------------------------------ macOS 学生端（独立 app）
+  # 两个 macOS target 共用 MacApp/ 与 Shared/ 下的同一份源码，差别只在 Info.plist 里的
+  # SDRole 与显示名。做成两个 target 而不是运行期切换，是因为学生端和教师端要能同时
+  # 装在一台电脑上（老师用同一台机器上课和备课），一个 app 装两份会互相覆盖。
+  ShengdongMacStudent:
+    type: application
+    platform: macOS
+    sources:
+      - path: MacApp
+        # xcodegen generate 会把两个 target 的 Info.plist 一起生成出来，
+        # 不排除的话学生端会把教师端那份也当资源拷进 Resources，
+        # xcodebuild 直接报「Multiple commands produce .../Info.plist」。
+        excludes:
+          - "*.plist"
+          - "*.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cn.shengdong.mac.student
+        PRODUCT_NAME: ShengdongMacStudent
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: MacApp/ShengdongMac.entitlements
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+    scheme:
+      gatherCoverageData: false
+    info:
+      path: MacApp/Info-Student.plist
+      properties:
+        CFBundleDisplayName: 声动学生端
+        CFBundleName: ShengdongMacStudent
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        SDRole: student
+        LSMinimumSystemVersion: "13.3"
+        LSApplicationCategoryType: public.app-category.education
+        NSPrincipalClass: NSApplication
+        NSHumanReadableCopyright: 声动 · 初中英语听说训练系统
+        NSMicrophoneUsageDescription: 声动需要使用麦克风录下你的英语朗读，用于语音识别。
+        NSSpeechRecognitionUsageDescription: 声动需要把你的英语朗读转成文字，方便评分和修改。
+        NSLocalNetworkUsageDescription: 声动需要在你所在的局域网里找到老师电脑上运行的学习服务器。
+        # 与 iOS 端一致：直接连手填的 IP，不做 Bonjour 发现，所以不声明 NSBonjourServices。
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        ITSAppUsesNonExemptEncryption: false
+
+  # ------------------------------------------------------ macOS 教师端（独立 app）
+  ShengdongMacTeacher:
+    type: application
+    platform: macOS
+    sources:
+      - path: MacApp
+        excludes:
+          - "*.plist"
+          - "*.entitlements"
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cn.shengdong.mac.teacher
+        PRODUCT_NAME: ShengdongMacTeacher
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: MacApp/ShengdongMac.entitlements
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+    scheme:
+      gatherCoverageData: false
+    info:
+      path: MacApp/Info-Teacher.plist
+      properties:
+        CFBundleDisplayName: 声动教师端
+        CFBundleName: ShengdongMacTeacher
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        SDRole: teacher
+        LSMinimumSystemVersion: "13.3"
+        LSApplicationCategoryType: public.app-category.education
+        NSPrincipalClass: NSApplication
+        NSHumanReadableCopyright: 声动 · 初中英语听说训练系统
+        # 教师端不录音，但网页里试听、语音设置仍可能触到麦克风，
+        # 权限描述照写，避免系统弹窗显示成无文案的空框。
+        NSMicrophoneUsageDescription: 声动需要使用麦克风录下英语朗读，用于语音识别。
+        NSSpeechRecognitionUsageDescription: 声动需要把英语朗读转成文字，方便评分和修改。
+        NSLocalNetworkUsageDescription: 声动需要在你所在的局域网里找到学习服务器。
+        # 与 iOS 端一致：直接连手填的 IP，不做 Bonjour 发现，所以不声明 NSBonjourServices。
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         ITSAppUsesNonExemptEncryption: false
