@@ -39,6 +39,10 @@ jobs:
           # 学校机房里的旧 Intel Mac 就打不开了。两个架构一起编成 universal。
           for scheme in ShengdongMacStudent ShengdongMacTeacher; do
             echo "=== building $scheme ==="
+            # 日志落到文件再判断，失败时把 error 行用 ::error:: 抛成 annotation：
+            # 未登录时拿不到原始构建日志（API 要 admin），annotation 是唯一能读到的通道。
+            # 单个 step 的 error annotation 上限是 10 条，所以只报前 10 条。
+            set +e
             xcodebuild \
               -project Shengdong.xcodeproj \
               -scheme "$scheme" \
@@ -50,7 +54,19 @@ jobs:
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO \
               CODE_SIGN_IDENTITY="" \
-              build
+              build > "$scheme.log" 2>&1
+            STATUS=$?
+            set -e
+            if [[ $STATUS -ne 0 ]]; then
+              echo "=== $scheme 编译失败，最后 40 行 ==="
+              tail -n 40 "$scheme.log"
+              echo "=== 前 10 条 error ==="
+              grep -E "(error|Error):" "$scheme.log" | head -n 10 | while IFS= read -r line; do
+                echo "::error::$scheme: $line"
+              done
+              exit 1
+            fi
+            echo "=== $scheme 编译成功 ==="
             APP="build/Build/Products/Release/$scheme.app"
             if [[ ! -d "$APP" ]]; then
               echo "没有找到编译产物：$APP"
