@@ -167,6 +167,14 @@ jobs:
           #   1) open 失败时只会打印一句错误，未签名 app 在 CI 上很容易被拒；
           #   2) 直接跑能把 NSLog / stderr 全收进 app.out，出问题时才有话可说。
           BIN="$APP/Contents/MacOS/ShengdongMacStudent"
+
+          # 构建时用了 CODE_SIGNING_ALLOWED=NO，产物是完全未签名的。
+          # 未签名 app 里的 WKWebView 拉不起 WebContent/Networking 这两个 XPC 子进程，
+          # 表现就是「webView.load 调了、NSLog 也打了，但服务端一个请求都收不到」。
+          # ad-hoc 签一次（不套 entitlements，避免把沙盒打开反而挡网络）即可。
+          codesign --force --deep --sign - "$APP" || echo "ad-hoc 签名失败"
+          codesign -dv "$APP" 2>&1 | head -5 || true
+
           # SHENGDONG_NONINTERACTIVE：CI 没有图形会话，弹模态框会卡死主线程
           # （进程活着但网页永不加载，日志上是「零请求」，极难定位）。
           SHENGDONG_NONINTERACTIVE=1 "$BIN" -server_url http://127.0.0.1:5180 -sd_tab homework > app.out 2>&1 &
