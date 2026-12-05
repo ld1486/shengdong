@@ -231,41 +231,74 @@ jobs:
           echo "--- app.out 全文（前 40 行）---"
           head -n 40 app.out 2>/dev/null || true
 
-          echo "--- 服务端收到的请求 ---"
+          echo "--- 服务端收到的请求（只列路径，去重）---"
           cd "$GITHUB_WORKSPACE"
           # 日志格式是完整 URL：Request starting HTTP/1.1 GET http://127.0.0.1:5180/m/
-          # 不是 "GET /m/"，按后者匹配会全部漏掉（第一版就栽在这儿）。
-          grep -E "Request starting HTTP/1.1 GET .*/(m|api)/" server.log | head -n 30 || echo "(没有任何页面请求)"
+          # 不是 "GET /m/"。这里用 awk 把 host 前缀切掉，得到干净的路径列表，
+          # 既能肉眼核对，也免得再依赖 grep 的正则方言。
+          awk '/Request starting HTTP\/1.1 GET/ {
+                 for (i = 1; i <= NF; i++)
+                   if ($i ~ /^https?:\/\//) {
+                     p = $i
+                     sub(/^https?:\/\/[^\/]+/, "", p)
+                     print p
+                   }
+               }' server.log | sort -u | head -n 40 || true
 
+          # 判定用 grep -F（固定串），不用 \S 这类扩展：
+          # macOS runner 上的 BSD grep 不支持 \S，会把它当成普通字符 S，
+          # 于是 "GET \S*/m/app.js" 永远匹配不上——我们已经被它误报过一轮
+          # （app 明明加载了 app.js，却报「没有请求 /m/app.js」）。
+          #
+          # 也不在匹配串里写端口：写死 127.0.0.1:5180 会让这条检查在改端口后
+          # 悄悄失效（自己测的时候就踩了）。只匹配路径部分，与端口无关。
+          #
+          # 致命判据只留「真被拉取过的资源文件」这三项：
+          #   index.html 是入口，app.css / app.js 是页面的两条腿。
+          # 拿不到它们，就等于网页没起来。
           MISSING=0
-          for path in "/m/" "/m/app.css" "/m/app.js" "/m/manifest.webmanifest"; do
-            if grep -qE "GET \S*${path}(\?| )" server.log; then
-              echo "::notice::app 已请求 $path"
+          check_required() {
+            label="$1"
+            needle="$2"
+            if grep -qF "$needle" server.log; then
+              echo "::notice::app 已请求 $label"
             else
-              echo "::warning::app 没有请求 $path"
+              echo "::warning::app 没有请求 $label"
               MISSING=$((MISSING + 1))
+            fi
+          }
+          check_required "/m/index.html" "/m/index.html"
+          check_required "/m/app.css" "/m/app.css"
+          check_required "/m/app.js" "/m/app.js"
+
+          # 下面两项只提示、不算失败：
+          #   /m/ 是 302 入口，WKWebView 有时直接落到 /m/index.html 而不留这一跳；
+          #   manifest 是装 PWA 才要的，WKWebView 不装，不请求完全正常。
+          for extra in "/m/" "/m/manifest.webmanifest"; do
+            if grep -qF "$extra" server.log; then
+              echo "::notice::app 也请求了 $extra"
+            else
+              echo "::notice::app 没有请求 $extra（正常，不算失败）"
             fi
           done
 
-          # grep -c 在没有匹配时会以 1 退出，配合 set -e 会让赋值变成空串，
-          # 后面 [ "" -lt 3 ] 就会报 integer expected —— 所以用 wc -l 并兜底。
-          TOTAL=$(grep -E "Request starting HTTP/1.1 GET .*/(m|api)/" server.log | wc -l | tr -d ' ')
+          TOTAL=$(awk '/Request starting HTTP\/1.1 GET/ && /\/m\//' server.log | wc -l | tr -d ' ')
           TOTAL=${TOTAL:-0}
-          ROLE_REQ=$(grep -cE "GET \S*/m/[^ ]*role=teacher" server.log 2>/dev/null | tr -d ' ')
+          ROLE_REQ=$(grep -cF "role=teacher" server.log 2>/dev/null | tr -d ' ')
           ROLE_REQ=${ROLE_REQ:-0}
-          echo "::notice::页面/接口请求 ${TOTAL} 个，缺失关键资源 ${MISSING} 个，role=teacher ${ROLE_REQ} 次（学生端应为 0）"
+          echo "::notice::页面请求 ${TOTAL} 个，缺失关键资源 ${MISSING} 个，role=teacher ${ROLE_REQ} 次（学生端应为 0）"
 
           # 先自证日志本身是开的：前面 curl 过 /api/health，它必须留下记录。
           # 否则「0 个请求」只是没开日志的假象，据此报错会把人带偏
           # （上一轮就是这么冤枉了 app 好几轮）。
-          if ! grep -q "Request starting" server.log; then
+          if ! grep -qF "Request starting" server.log; then
             echo "::error::server.log 里一条 Request starting 都没有，请求日志没打开，判定结果不可信"
             tail -n 30 server.log || true
             exit 1
           fi
 
-          if [ "$TOTAL" -lt 3 ]; then
-            echo "::error::app 启动后只发了 ${TOTAL} 个请求，网页没有加载出来"
+          if [ "$MISSING" -ne 0 ]; then
+            echo "::error::有 ${MISSING} 个关键资源没被请求，网页没有真正加载起来"
             echo "--- server.log 最后 40 行 ---"
             tail -n 40 server.log || true
             exit 1

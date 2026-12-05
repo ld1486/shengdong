@@ -1,13 +1,25 @@
 # 换行符策略
 #
-# 这个仓库主要在 Windows 上开发（core.autocrlf=true），但 ios/ 下的
-# 两个构建脚本是给 macOS / Linux 的 bash 跑的。如果脚本以 CRLF 存进
-# 仓库，在 Mac 上会报 "bad interpreter: /usr/bin/env: no such file or
-# directory"（\r 被当成解释器名的一部分），非常难查。所以这里只对
-# shell 脚本强制 LF，其余文件不碰——不写 `* text=auto`，避免一次性把
-# 全仓库文件重新规范化、产生一个巨大的无意义 diff。
+# 这个仓库主要在 Windows 上开发（core.autocrlf=true）。以下三类文件
+# 一旦被 CRLF 化会出真问题，所以强制 LF：
+#
+#   *.sh   脚本要在 macOS / Linux 上跑。CRLF 会报
+#          "bad interpreter: /usr/bin/env: no such file or directory"
+#          （\r 被当成解释器名的一部分），非常难查。
+#   *.swift / *.yml  macOS 的 Xcode 与 GitHub Actions 都能吃 CRLF，但
+#          这两种文件经常被复制粘贴到 macOS、被 CI 里的 shell 工具
+#          （grep / sed / awk）处理，混进 \r 会让匹配悄悄失配，排查成本
+#          远高于统一 LF 的代价。
+#   *.md    同上，且 diff / 渲染对 \r 更敏感。
+#
+# 依然不写 `* text=auto`：那会把全仓库（含 59 个 .cs、26 张 .png）
+# 一次性重新规范化，产生一个巨大的无意义 diff，得不偿失。
 
-*.sh text eol=lf
+*.sh   text eol=lf
+*.swift text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.md   text eol=lf
 
 # 这个文件自己也固定成 LF，免得每次 git 操作都提示「LF will be replaced by CRLF」。
 .gitattributes text eol=lf
