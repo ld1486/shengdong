@@ -236,14 +236,15 @@ jobs:
           # 日志格式是完整 URL：Request starting HTTP/1.1 GET http://127.0.0.1:5180/m/
           # 不是 "GET /m/"。这里用 awk 把 host 前缀切掉，得到干净的路径列表，
           # 既能肉眼核对，也免得再依赖 grep 的正则方言。
-          awk '/Request starting HTTP\/1.1 GET/ {
+          PATHS=$(awk '/Request starting HTTP\/1.1 GET/ {
                  for (i = 1; i <= NF; i++)
                    if ($i ~ /^https?:\/\//) {
                      p = $i
                      sub(/^https?:\/\/[^\/]+/, "", p)
                      print p
                    }
-               }' server.log | sort -u | head -n 40 || true
+               }' server.log | sort -u | head -n 40 || true)
+          echo "$PATHS"
 
           # 判定用 grep -F（固定串），不用 \S 这类扩展：
           # macOS runner 上的 BSD grep 不支持 \S，会把它当成普通字符 S，
@@ -291,7 +292,46 @@ jobs:
           # 先自证日志本身是开的：前面 curl 过 /api/health，它必须留下记录。
           # 否则「0 个请求」只是没开日志的假象，据此报错会把人带偏
           # （上一轮就是这么冤枉了 app 好几轮）。
-          if ! grep -qF "Request starting" server.log; then
+          LOG_ON=0
+          if grep -qF "Request starting" server.log; then
+            LOG_ON=1
+          fi
+
+          # 证据写进 step summary，而且必须写在判定之前。
+          # 上一版放在最后，结果失败时 exit 1 先执行，summary 是空的 ——
+          # 恰恰是最需要证据的时候没有证据。
+          #
+          # 为什么不能只靠 ::notice::：GitHub 对同一步内的 annotation 有条数上限，
+          # 上一轮 4 条 notice 只显示出 2 条（/m/app.js 那条被截掉了），
+          # 结果"到底请求没请求 app.js"只能靠"job 没红"推断，很别扭。
+          # summary 没有这个限制，点进 run 页面第一屏就能看到。
+          {
+            echo "### macOS 学生端冒烟"
+            echo ""
+            echo "| 检查项 | 结果 |"
+            echo "| --- | --- |"
+            if [ "$LOG_ON" -eq 0 ]; then
+              echo "| 请求日志已开启 | ❌ 一条 Request starting 都没有 |"
+            else
+              echo "| 请求日志已开启 | ✅ |"
+            fi
+            if [ "$MISSING" -eq 0 ]; then
+              echo "| 关键资源（index.html / app.css / app.js） | ✅ 全部请求到 |"
+            else
+              echo "| 关键资源（index.html / app.css / app.js） | ❌ 缺 ${MISSING} 个 |"
+            fi
+            echo "| 页面请求数 | ${TOTAL} |"
+            echo "| role=teacher 出现次数（学生端应为 0） | ${ROLE_REQ} |"
+            echo ""
+            echo "**服务端实际收到的路径（去重）**"
+            echo ""
+            echo '```'
+            echo "${PATHS:-(空)}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # 判定一律放在写 summary 之后，保证红叉旁边永远有现场。
+          if [ "$LOG_ON" -eq 0 ]; then
             echo "::error::server.log 里一条 Request starting 都没有，请求日志没打开，判定结果不可信"
             tail -n 30 server.log || true
             exit 1
